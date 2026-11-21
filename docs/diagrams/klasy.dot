@@ -1,0 +1,23 @@
+digraph G {
+  graph [rankdir=TB, fontname="DejaVu Sans", nodesep=0.3, ranksep=0.45];
+  node [shape=plaintext, fontname="DejaVu Sans", fontsize=12];
+  edge [fontname="DejaVu Sans", fontsize=10.5, color="#555555", arrowsize=0.8];
+  ctrl [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3"><TR><TD BGCOLOR="#e7f1fb"><B>RentalController</B></TD></TR><TR><TD ALIGN="LEFT">+ POST /api/rentals<BR ALIGN="LEFT"/>+ POST /api/returns<BR ALIGN="LEFT"/>+ GET /api/overdue<BR ALIGN="LEFT"/></TD></TR></TABLE>>];
+  req [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3"><TR><TD BGCOLOR="#f0efec"><B>CheckOutRequest</B></TD></TR><TR><TD ALIGN="LEFT">+ customerId: long<BR ALIGN="LEFT"/>+ barcodes: List&lt;String&gt;<BR ALIGN="LEFT"/></TD></TR></TABLE>>];
+  svc [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3"><TR><TD BGCOLOR="#e7f1fb"><B>RentalService</B></TD></TR><TR><TD ALIGN="LEFT">«@Transactional»<BR ALIGN="LEFT"/>+ checkOut(req): CheckOutResponse<BR ALIGN="LEFT"/>+ checkIn(barcode, damaged): CheckInResponse<BR ALIGN="LEFT"/></TD></TR></TABLE>>];
+  repo [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3"><TR><TD BGCOLOR="#e7f1fb"><B>RentalRepository</B></TD></TR><TR><TD ALIGN="LEFT">- checkOutCall: SimpleJdbcCall<BR ALIGN="LEFT"/>- checkInCall: SimpleJdbcCall<BR ALIGN="LEFT"/></TD></TR><TR><TD ALIGN="LEFT">+ checkOut(customerId, employeeId, storeId, barcodes): long<BR ALIGN="LEFT"/>+ checkIn(barcode, storeId, damaged): BigDecimal<BR ALIGN="LEFT"/>+ findOverdue(storeId): List&lt;OverdueItem&gt;<BR ALIGN="LEFT"/></TD></TR></TABLE>>];
+  tr [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3"><TR><TD BGCOLOR="#f9eeda"><B>OracleErrorTranslator</B></TD></TR><TR><TD ALIGN="LEFT">+ toDomainException(SQLException)<BR ALIGN="LEFT"/>   ORA-20010..20099 → HTTP 409<BR ALIGN="LEFT"/></TD></TR></TABLE>>];
+  ds [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3"><TR><TD BGCOLOR="#f9eeda"><B>CompanyContextDataSource</B></TD></TR><TR><TD ALIGN="LEFT">+ getConnection(): Connection<BR ALIGN="LEFT"/>   rental_ctx_pkg.set_company / clear_context<BR ALIGN="LEFT"/></TD></TR></TABLE>>];
+  pkg [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" STYLE="DASHED"><TR><TD BGCOLOR="#e5f4e4"><B>«PL/SQL» PKG_RENTAL</B></TD></TR><TR><TD ALIGN="LEFT">+ check_out(...): NUMBER<BR ALIGN="LEFT"/>+ check_in(...): NUMBER<BR ALIGN="LEFT"/>+ extend(...)<BR ALIGN="LEFT"/></TD></TR></TABLE>>];
+  wyp [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3"><TR><TD BGCOLOR="#efedff"><B>Rental</B></TD></TR><TR><TD ALIGN="LEFT">+ id: long<BR ALIGN="LEFT"/>+ rentedAt: LocalDateTime<BR ALIGN="LEFT"/>+ amountDue: BigDecimal<BR ALIGN="LEFT"/></TD></TR></TABLE>>];
+  poz [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3"><TR><TD BGCOLOR="#efedff"><B>RentalItem</B></TD></TR><TR><TD ALIGN="LEFT">+ dueDate: LocalDate<BR ALIGN="LEFT"/>+ returnedAt: LocalDateTime<BR ALIGN="LEFT"/>+ fee, lateFee: BigDecimal<BR ALIGN="LEFT"/></TD></TR></TABLE>>];
+  egz [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3"><TR><TD BGCOLOR="#efedff"><B>MediaCopy</B></TD></TR><TR><TD ALIGN="LEFT">+ id: long<BR ALIGN="LEFT"/>+ barcode: String<BR ALIGN="LEFT"/>+ status: CopyStatus<BR ALIGN="LEFT"/></TD></TR></TABLE>>];
+  st [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3"><TR><TD BGCOLOR="#efedff"><B>«enum» CopyStatus</B></TD></TR><TR><TD ALIGN="LEFT">AVAILABLE, RESERVED,<BR ALIGN="LEFT"/>RENTED, DAMAGED,<BR ALIGN="LEFT"/>IN_REPAIR, WITHDRAWN<BR ALIGN="LEFT"/></TD></TR></TABLE>>];
+  ctrl -> svc [style=dashed, label=" «use»"]; ctrl -> req [style=dashed];
+  svc -> repo [style=dashed, label=" «use»"];
+  repo -> tr [style=dashed, minlen=2]; repo -> ds [style=dashed]; repo -> pkg [style=dashed, label=" «call»"];
+  svc -> wyp [style=dashed];
+  wyp -> poz [arrowtail=diamond, dir=both, arrowhead=none, headlabel="1..*", taillabel="1"];
+  poz -> egz [headlabel="1", taillabel="0..*"]; egz -> st;
+
+}

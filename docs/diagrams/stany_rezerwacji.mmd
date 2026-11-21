@@ -1,0 +1,11 @@
+stateDiagram-v2
+  direction LR
+  [*] --> OCZEKUJE: złożenie rezerwacji
+  OCZEKUJE --> GOTOWA: przydział egzemplarza i powiadomienie
+  OCZEKUJE --> ANULOWANA: anulowanie przez klienta
+  GOTOWA --> ZREALIZOWANA: odbiór w punkcie
+  GOTOWA --> WYGASLA: brak odbioru w 48 h
+  GOTOWA --> ANULOWANA: anulowanie przez klienta
+  ZREALIZOWANA --> [*]
+  WYGASLA --> [*]
+  ANULOWANA --> [*]

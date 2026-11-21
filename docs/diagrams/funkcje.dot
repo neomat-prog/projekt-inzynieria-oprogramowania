@@ -1,0 +1,28 @@
+digraph F {
+  graph [rankdir=LR, fontname="DejaVu Sans", nodesep=0.12, ranksep=0.5];
+  node [fontname="DejaVu Sans", fontsize=13, shape=box, style="rounded,filled", width=3.3];
+  edge [color="#777777", arrowhead=none];
+  ROOT [label="Funkcje firmy-\nwłaściciela\nwypożyczalni", fillcolor="#f9eeda", color="#a07a2a", width=1.9];
+  node [fillcolor="#cfe3f7", color="#3a6ea5"];
+  f1 [label="Obsługa klienta\n(lada, portal) → F3–F5"];
+  f2 [label="Zarządzanie relacjami z klientami\n(historia, zgody, powiadomienia) → F3, F6"];
+  f3 [label="Statystyki i analizy\n(raporty, ranking, zaległości) → F7"];
+  f4 [label="Zarządzanie pracownikami\n(konta, role, punkty) → F7"];
+  f5 [label="Magazyn i logistyka\n(egzemplarze, przesunięcia) → F2"];
+  node [fillcolor="#eef4fb", color="#7aa0c8", style="rounded,dashed,filled"];
+  f6 [label="Zaopatrzenie (przyjęcie na stan\nw systemie; zamówienia poza)"];
+  f7 [label="Naprawa i konserwacja nośników\n(statusy USZKODZONY, W NAPRAWIE)"];
+  f8 [label="Reklama (lista zgód marketingowych;\nkampanie poza systemem)"];
+  f9 [label="Rozliczanie pracy (raport wydań\nna pracownika)"];
+  f10 [label="Księgowość (eksport CSV\ndo biura rachunkowego)"];
+  node [fillcolor="#f0efec", color="#999999", style="rounded,filled"];
+  f11 [label="Płace i kadry"]; f12 [label="Grafik pracy i planowanie obsady"]; f13 [label="Serwis sprzętu IT w punktach\n(dostawca w modelu E2E)"]; f14 [label="Szkolenia (instrukcje w raporcie 2)"];
+  ROOT -> {f1 f2 f3 f4 f5 f6 f7 f8 f9 f10 f11 f12 f13 f14};
+  subgraph cluster_leg { label="Legenda"; fontsize=12; style=rounded; color="#bbbbbb"; fontname="DejaVu Sans";
+    node [width=2.2, fontsize=12];
+    l1 [label="w zakresie MVP", fillcolor="#cfe3f7", color="#3a6ea5", style="rounded,filled"];
+    l2 [label="częściowo / rozszerzenie", fillcolor="#eef4fb", color="#7aa0c8", style="rounded,dashed,filled"];
+    l3 [label="poza systemem", fillcolor="#f0efec", color="#999999", style="rounded,filled"];
+    l1 -> l2 -> l3 [style=invis];
+  }
+}

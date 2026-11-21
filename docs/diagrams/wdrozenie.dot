@@ -1,0 +1,21 @@
+digraph G {
+  graph [rankdir=TB, fontname="DejaVu Sans", fontsize=11, nodesep=0.5, ranksep=0.6, compound=true];
+  node [fontname="DejaVu Sans", fontsize=9.5, shape=box3d, style=filled, fillcolor="#f4f4f4"];
+  edge [fontname="DejaVu Sans", fontsize=8.5, color="#555555", arrowsize=0.7];
+  u1 [label="Przeglądarka\npracownika / klienta\nmałej firmy", shape=box, style="rounded,filled", fillcolor="#f9eeda"];
+  u2 [label="Przeglądarka\npracownika / klienta\ndużej sieci", shape=box, style="rounded,filled", fillcolor="#f9eeda"];
+  subgraph cluster_app { label="Serwer aplikacyjny (Docker Compose)"; style=rounded; color="#4a90b8";
+    w1 [label="Instancja WSPÓLNA\nNGINX + backend Spring Boot\n(wiele firm, kontekst COMPANY_ID)", fillcolor="#e7f1fb"];
+    w2 [label="Instancja DEDYKOWANA\nNGINX + backend Spring Boot\n(jedna sieć)", fillcolor="#e7f1fb"];
+  }
+  subgraph cluster_db { label="Serwer bazy danych: Oracle CDB"; style=rounded; color="#4a8a3a";
+    d1 [label="PDB_SHARED\nschemat CINERENT\npolityki VPD", fillcolor="#e5f4e4"];
+    d2 [label="PDB_NETWORK_n\nschemat CINERENT\n(ten sam DDL)", fillcolor="#e5f4e4"];
+  }
+  smtp [label="SMTP", fillcolor="#f0efec"]; bk [label="Magazyn kopii\nzapasowych", fillcolor="#f0efec"];
+  u1 -> w1 [label="HTTPS"]; u2 -> w2 [label="HTTPS"];
+  w1 -> d1 [label="JDBC (TLS)\nkonto app_wyp"]; w2 -> d2 [label="JDBC (TLS)"];
+  d1 -> d2 [label="katalog filmów\n(widok zmaterializowany)", style=dashed, dir=back];
+  w1 -> smtp [style=dashed]; w2 -> smtp [style=dashed];
+  d1 -> bk [label="RMAN", style=dashed]; d2 -> bk [style=dashed];
+}

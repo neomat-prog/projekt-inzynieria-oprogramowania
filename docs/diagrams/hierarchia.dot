@@ -1,0 +1,12 @@
+digraph H {
+  graph [rankdir=TB, fontname="DejaVu Sans", nodesep=0.5, ranksep=0.5];
+  node [fontname="DejaVu Sans", fontsize=12, shape=plaintext];
+  edge [color="#555555", arrowsize=0.8];
+  K [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3"><TR><TD BGCOLOR="#f9eeda"><B>USER_ACCOUNT</B> (nadtyp)</TD></TR><TR><TD ALIGN="LEFT">account_id, login, password_hash,<BR ALIGN="LEFT"/>failed_logins, locked_until,<BR ALIGN="LEFT"/>account_type (dyskryminator)<BR ALIGN="LEFT"/></TD></TR></TABLE>>];
+  D [label="d", shape=circle, width=0.4, fixedsize=true, fontsize=14];
+  A [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3"><TR><TD BGCOLOR="#e5f4e4"><B>Konto klienta</B></TD></TR><TR><TD ALIGN="LEFT">account_type = 'CUSTOMER'<BR ALIGN="LEFT"/>customer_id NOT NULL<BR ALIGN="LEFT"/>email_confirmed_at<BR ALIGN="LEFT"/></TD></TR></TABLE>>];
+  B [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3"><TR><TD BGCOLOR="#e5f4e4"><B>Konto pracownika</B></TD></TR><TR><TD ALIGN="LEFT">account_type = 'EMPLOYEE'<BR ALIGN="LEFT"/>employee_id NOT NULL<BR ALIGN="LEFT"/>company_id NOT NULL<BR ALIGN="LEFT"/></TD></TR></TABLE>>];
+  C [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3"><TR><TD BGCOLOR="#e5f4e4"><B>Konto operatora</B></TD></TR><TR><TD ALIGN="LEFT">account_type = 'OPERATOR'<BR ALIGN="LEFT"/>company_id IS NULL<BR ALIGN="LEFT"/>bez klienta i pracownika<BR ALIGN="LEFT"/></TD></TR></TABLE>>];
+  K -> D [arrowhead=none, penwidth=2.2, label="  całkowita", fontname="DejaVu Sans", fontsize=10];
+  D -> A [arrowhead=none]; D -> B [arrowhead=none]; D -> C [arrowhead=none];
+}

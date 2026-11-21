@@ -1,0 +1,26 @@
+flowchart TD
+  S([Start: klient przy ladzie]) --> A[Pracownik skanuje kartę klienta]
+  A --> B[Pracownik skanuje kod kreskowy egzemplarza]
+  B --> K1{Egzemplarz ma status<br/>DOSTĘPNY lub jest<br/>zarezerwowany dla klienta?}
+  K1 -- nie --> E1[Błąd: egzemplarz niedostępny]
+  K1 -- tak --> K2{Klient poniżej limitu<br/>wypożyczeń firmy?}
+  K2 -- nie --> E2[Błąd: przekroczony limit]
+  K2 -- tak --> K3{Klient bez<br/>nieopłaconej kary?}
+  K3 -- nie --> E3[Błąd: zaległość do zapłaty]
+  K3 -- tak --> K4{Wiek klienta zgodny<br/>z kategorią filmu?}
+  K4 -- nie --> E4[Błąd: kategoria wiekowa]
+  K4 -- tak --> C[Zapis pozycji: termin zwrotu i opłata<br/>wg cennika z dnia wypożyczenia]
+  C --> D[Status egzemplarza: WYPOŻYCZONY<br/>wpis w historii statusów]
+  D --> M{Kolejny egzemplarz?}
+  M -- tak --> B
+  M -- nie --> Z[COMMIT transakcji<br/>i rejestracja płatności]
+  Z --> F([Koniec: klient otrzymuje nośniki])
+  E1 --> R[ROLLBACK całej transakcji]
+  E2 --> R
+  E3 --> R
+  E4 --> R
+  R --> F2([Koniec: wydanie odrzucone])
+  classDef err fill:#fbebeb,stroke:#b04040;
+  classDef db fill:#e7f1fb,stroke:#3a6ea5;
+  class E1,E2,E3,E4,R err;
+  class C,D,Z db;

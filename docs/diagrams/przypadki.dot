@@ -1,0 +1,36 @@
+digraph UC {
+  graph [rankdir=LR, fontname="DejaVu Sans", nodesep=0.1, ranksep=0.7, compound=true];
+  node [fontname="DejaVu Sans", fontsize=12];
+  edge [color="#555555", arrowhead=none, penwidth=0.9];
+  node [shape=none, image="", label=""];
+  subgraph cluster_akt { style=invis;
+    node [shape=box, style="rounded,filled", fillcolor="#f9eeda", color="#a07a2a", width=2.2, fontsize=15, label="\N"];
+    "Gość"; "Klient"; "Pracownik punktu"; "Kierownik punktu"; "Administrator firmy"; "Operator platformy"; "Harmonogram\n(system)";
+  }
+  subgraph cluster_sys { label="System CineRent"; fontsize=14; style="rounded"; color="#3a6ea5";
+    node [shape=ellipse, style=filled, fillcolor="#e7f1fb", color="#3a6ea5", fontsize=15, width=3.2];
+    U1 [label="Przeglądanie i wyszukiwanie\nkatalogu (FR-01–03)"];
+    U2 [label="Rejestracja i logowanie\n(FR-10, FR-16)"];
+    U3 [label="Rezerwacja i anulowanie\n(FR-17, FR-20)"];
+    U4 [label="Historia, zgody i dane\nosobowe (FR-12, FR-13)"];
+    U5 [label="Wydanie egzemplarzy\n(FR-21)"];
+    U6 [label="Przyjęcie zwrotu\ni naliczenie kary (FR-22)"];
+    U7 [label="Rejestracja płatności\n(FR-25)"];
+    U8 [label="Zarządzanie egzemplarzami\ni tytułami (FR-04, FR-06–08)"];
+    U9 [label="Cennik (FR-24)"];
+    U10 [label="Raporty (FR-28)"];
+    U11 [label="Użytkownicy, role, audyt\n(FR-29, FR-30)"];
+    U12 [label="Zakładanie firm-klientów\n(FR-32, FR-33)"];
+    U13 [label="Wygaszanie rezerwacji,\nprzypomnienia (FR-19, FR-27)"];
+    U14 [label="Kontrola limitu, zaległości\ni wieku", fillcolor="#f0efec", color="#777777"];
+  }
+  "Gość" -> U1; "Gość" -> U2;
+  "Klient" -> U1; "Klient" -> U3; "Klient" -> U4;
+  "Pracownik punktu" -> U2; "Pracownik punktu" -> U5; "Pracownik punktu" -> U6; "Pracownik punktu" -> U7; "Pracownik punktu" -> U3;
+  "Kierownik punktu" -> U8; "Kierownik punktu" -> U9; "Kierownik punktu" -> U10;
+  "Administrator firmy" -> U11; "Administrator firmy" -> U10;
+  "Operator platformy" -> U12;
+  "Harmonogram\n(system)" -> U13;
+  U5 -> U14 [style=dashed, arrowhead=vee, label=" «include»", fontsize=10, fontname="DejaVu Sans"];
+  "Kierownik punktu" -> "Pracownik punktu" [arrowhead=empty, style=solid, constraint=false];
+}

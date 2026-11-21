@@ -1,0 +1,57 @@
+spring:
+  application:
+    name: cinerent
+  datasource:
+    url: ${DB_URL:jdbc:oracle:thin:@//localhost:1521/FREEPDB1}
+    username: ${DB_USER:cinerent_app}
+    password: ${DB_PASSWORD:App_Cinerent_2026}
+  mail:
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:1025}
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+    time-zone: Europe/Warsaw
+  threads:
+    virtual:
+      enabled: true
+
+server:
+  port: 8080
+  shutdown: graceful
+
+cinerent:
+  db:
+    schema: ${DB_SCHEMA:CINERENT}
+    pool-max: ${DB_POOL_MAX:20}
+  jwt:
+    # HS256 secret, at least 32 bytes; set JWT_SECRET in production
+    secret: ${JWT_SECRET:cinerent-local-development-secret-2026!}
+    ttl: PT8H
+  notifications:
+    enabled: ${NOTIFICATIONS_ENABLED:true}
+    from: noreply@cinerent.pl
+    interval-ms: 60000
+  cors:
+    allowed-origins: ${CORS_ORIGINS:http://localhost:5173}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  health:
+    mail:
+      enabled: false
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+
+logging:
+  level:
+    pl.cinerent: INFO

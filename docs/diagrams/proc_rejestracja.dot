@@ -1,0 +1,26 @@
+digraph G {
+  graph [rankdir=TB, fontname="DejaVu Sans", fontsize=15, nodesep=0.3, ranksep=0.3, newrank=true];
+  node [fontname="DejaVu Sans", fontsize=14, shape=box, style="rounded,filled", fillcolor="#f4f4f4", color="#666666", width=2.6];
+  edge [fontname="DejaVu Sans", fontsize=12, color="#555555", arrowsize=0.7];
+  subgraph cluster_k { label="Klient"; style="rounded"; color="#999999";
+    k0 [label="", shape=circle, width=0.3, fixedsize=true, fillcolor="#333333"];
+    k1 [label="Formularz w portalu:\ndane, hasło, zgody"];
+    k2 [label="Kliknięcie linku\naktywacyjnego"];
+    k3 [label="Pierwsza wizyta w punkcie\nz dokumentem tożsamości"];
+    kE [label="", shape=doublecircle, width=0.25, fixedsize=true, fillcolor="#333333"];
+  }
+  subgraph cluster_s { label="System CineRent"; style="rounded"; color="#3a6ea5";
+    node [fillcolor="#e7f1fb", color="#3a6ea5"];
+    s1 [label="Walidacja: e-mail unikalny\nw firmie, wiek ≥ 16 lat,\nzgody obowiązkowe", shape=diamond, style=filled, width=3.6, height=1.2];
+    s2 [label="Zapis klienta, konta (nieaktywne),\nzgód z datą; e-mail aktywacyjny"];
+    s3 [label="Konto aktywne,\nnadanie numeru karty"];
+    s4 [label="Komunikat o błędzie"];
+  }
+  subgraph cluster_p { label="Pracownik punktu"; style="rounded"; color="#999999";
+    p1 [label="Weryfikacja daty urodzenia\nz dokumentem (bez zapisu numeru)"];
+    p2 [label="Wydanie karty klienta\nz kodem kreskowym"];
+  }
+  k0 -> k1 -> s1; s1 -> s2 [label=" poprawne"]; s1 -> s4 [label=" błędne"]; s4 -> k1 [style=dashed];
+  s2 -> k2 -> s3 -> k3 -> p1 -> p2 -> kE;
+  {rank=same; k1; s1;} {rank=same; k2; s2;} {rank=same; k3; s3;}
+}

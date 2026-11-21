@@ -1,0 +1,73 @@
+# CI pipeline (IP report, section 9.4): every push and pull request
+name: ci
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+      # unit tests + integration tests on Oracle Free in Testcontainers (TC-01..TC-08, RB-09)
+      - run: mvn -B verify -Pit
+
+  database:
+    runs-on: ubuntu-latest
+    services:
+      oracle:
+        image: gvenzl/oracle-free:23-slim-faststart
+        env:
+          ORACLE_PASSWORD: Sys_Cinerent_2026
+        ports:
+          - 1521:1521
+        options: >-
+          --health-cmd healthcheck.sh --health-interval 10s --health-timeout 5s --health-retries 30
+    env:
+      SYS_PASSWORD: Sys_Cinerent_2026
+      DB_CONNECT: localhost:1521/FREEPDB1
+    steps:
+      - uses: actions/checkout@v4
+      - name: Oracle Instant Client (SQL*Plus)
+        run: |
+          sudo apt-get update && sudo apt-get install -y libaio1t64 unzip
+          sudo ln -sf /usr/lib/x86_64-linux-gnu/libaio.so.1t64 /usr/lib/x86_64-linux-gnu/libaio.so.1
+          curl -sSLo ic.zip https://download.oracle.com/otn_software/linux/instantclient/instantclient-basiclite-linuxx64.zip
+          curl -sSLo sp.zip https://download.oracle.com/otn_software/linux/instantclient/instantclient-sqlplus-linuxx64.zip
+          unzip -qo ic.zip -d /opt/oracle && unzip -qo sp.zip -d /opt/oracle
+          echo "$(ls -d /opt/oracle/instantclient_*)" >> "$GITHUB_PATH"
+          echo "LD_LIBRARY_PATH=$(ls -d /opt/oracle/instantclient_*)" >> "$GITHUB_ENV"
+      - name: utPLSQL
+        run: |
+          curl -sSLo ut.zip https://github.com/utPLSQL/utPLSQL/releases/download/v3.1.14/utPLSQL.zip
+          unzip -qo ut.zip -d /tmp && echo "UTPLSQL_DIR=/tmp/utPLSQL" >> "$GITHUB_ENV"
+      - name: Install schema, packages, fixes and demo data
+        run: db/install.sh
+      - name: utPLSQL tests (pkg_rental, triggers)
+        run: sqlplus -s -L "cinerent/Owner_Cinerent_2026@//${DB_CONNECT}" @db/tests/_run.sql

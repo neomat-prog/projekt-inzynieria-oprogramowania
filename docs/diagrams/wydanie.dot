@@ -1,0 +1,28 @@
+digraph G {
+  graph [rankdir=TB, fontname="DejaVu Sans", nodesep=0.3, ranksep=0.28, newrank=true];
+  node [fontname="DejaVu Sans", fontsize=13, shape=box, style="rounded,filled", fillcolor="#f4f4f4", color="#666666", width=3.3];
+  edge [fontname="DejaVu Sans", fontsize=11.5, color="#555555", arrowsize=0.7];
+  S [label="", shape=circle, width=0.28, fixedsize=true, fillcolor="#333333"];
+  A [label="Skan karty klienta"];
+  B [label="Skan kodu kreskowego egzemplarza"];
+  K1 [label="Egzemplarz AVAILABLE lub\nzarezerwowany dla klienta?", shape=diamond, style=filled, fillcolor="#e7f1fb", color="#3a6ea5", width=3.6, height=1.0];
+  K2 [label="Klient poniżej limitu\nwypożyczeń firmy?", shape=diamond, style=filled, fillcolor="#e7f1fb", color="#3a6ea5", width=3.6, height=1.0];
+  K3 [label="Brak nieopłaconej kary?", shape=diamond, style=filled, fillcolor="#e7f1fb", color="#3a6ea5", width=3.6, height=0.9];
+  K4 [label="Wiek klienta zgodny\nz kategorią filmu?", shape=diamond, style=filled, fillcolor="#e7f1fb", color="#3a6ea5", width=3.6, height=1.0];
+  C [label="Zapis pozycji: termin zwrotu i opłata\nwg cennika z dnia wypożyczenia", fillcolor="#e7f1fb", color="#3a6ea5"];
+  Dn [label="Status RENTED,\nwpis w historii statusów", fillcolor="#e7f1fb", color="#3a6ea5"];
+  M [label="Kolejny egzemplarz?", shape=diamond, style=filled, fillcolor="#f4f4f4", width=2.8, height=0.8];
+  Z [label="COMMIT, rejestracja płatności", fillcolor="#e7f1fb", color="#3a6ea5"];
+  F [label="", shape=doublecircle, width=0.25, fixedsize=true, fillcolor="#333333"];
+  node [fillcolor="#fbebeb", color="#b04040", width=2.6];
+  E1 [label="Egzemplarz niedostępny\n(ORA-20010)"]; E2 [label="Przekroczony limit\n(ORA-20011)"];
+  E3 [label="Zaległość do zapłaty\n(ORA-20012)"]; E4 [label="Kategoria wiekowa\n(ORA-20013)"];
+  R [label="ROLLBACK całej transakcji"];
+  F2 [label="", shape=doublecircle, width=0.25, fixedsize=true, fillcolor="#b04040"];
+  S -> A -> B -> K1;
+  K1 -> K2 [label=" tak"]; K2 -> K3 [label=" tak"]; K3 -> K4 [label=" tak"]; K4 -> C [label=" tak"];
+  C -> Dn -> M; M -> B [label=" tak", constraint=false]; M -> Z [label=" nie"]; Z -> F;
+  K1 -> E1 [label=" nie"]; K2 -> E2 [label=" nie"]; K3 -> E3 [label=" nie"]; K4 -> E4 [label=" nie"];
+  E1 -> R; E2 -> R; E3 -> R; E4 -> R; R -> F2;
+  {rank=same; K1; E1;} {rank=same; K2; E2;} {rank=same; K3; E3;} {rank=same; K4; E4;} {rank=same; C; R;} {rank=same; Dn; F2;}
+}

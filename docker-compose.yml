@@ -1,0 +1,67 @@
+# CineRent – local environment (IP report, section 8.1; ZBD report, section 7.3)
+#   docker compose up -d --build
+#   frontend  http://localhost:8081      (NGINX, /api proxied to the backend)
+#   backend   http://localhost:8080/swagger-ui.html
+#   mailpit   http://localhost:8025      (e-mails sent by the notification module)
+#   oracle    localhost:1521/FREEPDB1    (Oracle AI Database 26ai Free)
+name: cinerent
+
+services:
+  oracle:
+    image: gvenzl/oracle-free:23-slim-faststart
+    environment:
+      ORACLE_PASSWORD: ${ORACLE_PASSWORD:-Sys_Cinerent_2026}
+      CINERENT_OWNER_PASSWORD: ${CINERENT_OWNER_PASSWORD:-Owner_Cinerent_2026}
+      CINERENT_APP_PASSWORD: ${CINERENT_APP_PASSWORD:-App_Cinerent_2026}
+      CINERENT_REPORTS_PASSWORD: ${CINERENT_REPORTS_PASSWORD:-Reports_Cinerent_2026}
+      DEMO_DATA: ${DEMO_DATA:-Y}
+      TZ: Europe/Warsaw
+    ports:
+      - "1521:1521"
+    volumes:
+      - ./db:/opt/cinerent/db:ro
+      - ./db/docker/01_cinerent_init.sh:/container-entrypoint-initdb.d/01_cinerent_init.sh:ro
+      - oracle-data:/opt/oracle/oradata
+    healthcheck:
+      # healthy only after the CineRent schema has been installed by the init script
+      test: ["CMD-SHELL", "echo 'SELECT COUNT(*) FROM cinerent.media_format;' | sqlplus -s -L cinerent_app/$${CINERENT_APP_PASSWORD}@//localhost:1521/FREEPDB1 | grep -q '^ *[1-9]'"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 10m
+
+  mailpit:
+    image: axllent/mailpit:v1.21.0
+    ports:
+      - "8025:8025"
+      - "1025:1025"
+
+  backend:
+    build: ./backend
+    environment:
+      DB_URL: jdbc:oracle:thin:@//oracle:1521/FREEPDB1
+      DB_USER: cinerent_app
+      DB_PASSWORD: ${CINERENT_APP_PASSWORD:-App_Cinerent_2026}
+      JWT_SECRET: ${JWT_SECRET:-cinerent-local-development-secret-2026!}
+      MAIL_HOST: mailpit
+      MAIL_PORT: 1025
+      CORS_ORIGINS: http://localhost:8081,http://localhost:5173
+      TZ: Europe/Warsaw
+    ports:
+      - "8080:8080"
+    depends_on:
+      oracle:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "8081:80"
+    depends_on:
+      - backend
+
+volumes:
+  oracle-data:

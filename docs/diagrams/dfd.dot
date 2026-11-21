@@ -1,0 +1,23 @@
+digraph G {
+  graph [rankdir=TB, fontname="DejaVu Sans", nodesep=0.6, ranksep=0.9];
+  node [fontname="DejaVu Sans", fontsize=14];
+  edge [fontname="DejaVu Sans", fontsize=12, color="#555555", arrowsize=0.7];
+  k [label="Klient", shape=box, style=filled, fillcolor="#f9eeda"];
+  p [label="Pracownik\npunktu", shape=box, style=filled, fillcolor="#f9eeda"];
+  m [label="Kierownik\npunktu", shape=box, style=filled, fillcolor="#f9eeda"];
+  h [label="Harmonogram\n(DBMS_SCHEDULER)", shape=box, style=filled, fillcolor="#f9eeda"];
+  P1 [label="P1–P2\nObsługa klienta\ni rezerwacji", shape=circle, width=1.9, fixedsize=true, style=filled, fillcolor="#e7f1fb"];
+  P3 [label="P3–P5\nWydania, zwroty\ni płatności", shape=circle, width=1.9, fixedsize=true, style=filled, fillcolor="#e7f1fb"];
+  P6 [label="P6–P9\nEgzemplarze,\ncennik, zadania", shape=circle, width=1.9, fixedsize=true, style=filled, fillcolor="#e7f1fb"];
+  node [shape=record, style=filled, fillcolor="#f0efec"];
+  D1 [label="D1 | CUSTOMER, USER_ACCOUNT, CUSTOMER_CONSENT"];
+  D2 [label="D2 | RESERVATION"];
+  D3 [label="D3 | RENTAL, RENTAL_ITEM, PAYMENT"];
+  D4 [label="D4 | MEDIA_COPY, MOVIE"];
+  D5 [label="D5 | PRICE_LIST"];
+  k -> P1 [label="dane osobowe, rezerwacja"]; P1 -> k [label="potwierdzenie, powiadomienie"];
+  P1 -> D1; P1 -> D2; D4 -> P1 [label="dostępność"];
+  p -> P3 [label="kody kreskowe, wpłaty"]; P3 -> p [label="termin, opłata, kara"];
+  D1 -> P3 [label="limit, zaległości, wiek"]; D5 -> P3 [label="stawki"]; P3 -> D3; P3 -> D4 [label="status"]; D2 -> P3 [label="rezerwacja do odbioru"];
+  m -> P6 [label="egzemplarze, stawki"]; h -> P6 [label="co godzinę"]; P6 -> D4; P6 -> D5; P6 -> D2 [label="wygaszanie"];
+}

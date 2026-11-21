@@ -1,0 +1,23 @@
+flowchart LR
+  subgraph K[Klient]
+    k1([Wybór filmu w portalu<br/>lub przy ladzie]) --> k2[Rezerwacja online<br/>opcjonalnie]
+  end
+  subgraph P[Pracownik punktu]
+    p1[Skan karty klienta<br/>i egzemplarzy] --> p2[Wydanie nośników<br/>i przyjęcie opłaty]
+    p3[Skan zwracanego<br/>egzemplarza] --> p4[Ocena stanu nośnika]
+  end
+  subgraph S[System CineRent]
+    s1{Kontrole: dostępność,<br/>limit, zaległości, wiek} --> s2[Termin zwrotu i opłata<br/>wg cennika]
+    s3[Przypomnienie e-mail<br/>dzień przed terminem]
+    s4{Zwrot po terminie?} --> s5[Naliczenie kary<br/>za rozpoczęte doby]
+    s4 -- nie --> s6[Egzemplarz dostępny<br/>lub dla rezerwacji]
+    s5 --> s6
+  end
+  k2 --> p1
+  k1 --> p1
+  p1 --> s1
+  s1 -- spełnione --> s2 --> p2
+  p2 --> s3 --> p3
+  p3 --> p4 --> s4
+  classDef sys fill:#e7f1fb,stroke:#3a6ea5;
+  class s1,s2,s3,s4,s5,s6 sys;

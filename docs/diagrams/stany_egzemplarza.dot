@@ -1,0 +1,14 @@
+digraph G {
+  graph [rankdir=TB, fontname="DejaVu Sans", nodesep=0.5, ranksep=0.55];
+  node [fontname="DejaVu Sans", fontsize=13, shape=box, style="rounded,filled", fillcolor="#e7f1fb", color="#3a6ea5"];
+  edge [fontname="DejaVu Sans", fontsize=11, color="#555555", arrowsize=0.7];
+  S [label="", shape=circle, width=0.25, fixedsize=true, style=filled, fillcolor="#333333"];
+  E [label="", shape=doublecircle, width=0.22, fixedsize=true, style=filled, fillcolor="#333333"];
+  DOS [label="AVAILABLE"]; ZAR [label="RESERVED"]; WYP [label="RENTED"]; USZ [label="DAMAGED"]; NAP [label="IN_REPAIR"]; WYC [label="WITHDRAWN", fillcolor="#f0efec", color="#666666"];
+  S -> DOS [label="przyjęcie\nna stan"];
+  DOS -> WYP [label="wydanie"]; DOS -> ZAR [label="przydział do\nrezerwacji"];
+  ZAR -> WYP [label="odbiór\nrezerwacji"]; ZAR -> DOS [label="wygaśnięcie /\nanulowanie"];
+  WYP -> DOS [label="zwrot bez\nuszkodzeń"]; WYP -> ZAR [label="zwrot, czeka\nrezerwacja"]; WYP -> USZ [label="zwrot\nuszkodzonego"]; WYP -> WYC [label="zgubienie"];
+  USZ -> NAP [label="oddanie\ndo naprawy"]; NAP -> DOS [label="naprawiono"]; USZ -> WYC [label="brak\nnaprawy"]; NAP -> WYC [label="naprawa\nnieudana"];
+  DOS -> WYC [label="decyzja\nkierownika"]; WYC -> E;
+}

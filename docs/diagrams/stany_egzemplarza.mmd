@@ -1,0 +1,17 @@
+stateDiagram-v2
+  direction LR
+  [*] --> DOSTEPNY: przyjęcie na stan
+  DOSTEPNY --> WYPOZYCZONY: wydanie
+  DOSTEPNY --> ZAREZERWOWANY: przydział do rezerwacji
+  ZAREZERWOWANY --> WYPOZYCZONY: odbiór rezerwacji
+  ZAREZERWOWANY --> DOSTEPNY: wygaśnięcie / anulowanie
+  WYPOZYCZONY --> DOSTEPNY: zwrot bez uszkodzeń
+  WYPOZYCZONY --> ZAREZERWOWANY: zwrot, czeka rezerwacja
+  WYPOZYCZONY --> USZKODZONY: zwrot uszkodzonego
+  WYPOZYCZONY --> WYCOFANY: zgubienie
+  USZKODZONY --> W_NAPRAWIE: oddanie do naprawy
+  W_NAPRAWIE --> DOSTEPNY: naprawiono
+  USZKODZONY --> WYCOFANY: brak możliwości naprawy
+  W_NAPRAWIE --> WYCOFANY: naprawa nieudana
+  DOSTEPNY --> WYCOFANY: decyzja kierownika
+  WYCOFANY --> [*]

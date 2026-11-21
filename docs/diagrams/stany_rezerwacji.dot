@@ -1,0 +1,11 @@
+digraph G {
+  graph [rankdir=LR, fontname="DejaVu Sans", nodesep=0.4, ranksep=0.8];
+  node [fontname="DejaVu Sans", fontsize=13, shape=box, style="rounded,filled", fillcolor="#e7f1fb", color="#3a6ea5"];
+  edge [fontname="DejaVu Sans", fontsize=11, color="#555555", arrowsize=0.7];
+  S [label="", shape=circle, width=0.25, fixedsize=true, fillcolor="#333333"];
+  E [label="", shape=doublecircle, width=0.22, fixedsize=true, fillcolor="#333333"];
+  O [label="PENDING"]; G [label="READY"]; Z [label="FULFILLED"]; W [label="EXPIRED"]; A [label="CANCELLED"];
+  S -> O [label="złożenie"]; O -> G [label="przydział egzemplarza\ni powiadomienie"]; O -> A [label="anulowanie"];
+  G -> Z [label="odbiór w punkcie"]; G -> W [label="brak odbioru\nw 48 h"]; G -> A [label="anulowanie"];
+  Z -> E; W -> E; A -> E;
+}

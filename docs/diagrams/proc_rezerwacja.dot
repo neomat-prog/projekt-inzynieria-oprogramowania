@@ -1,0 +1,33 @@
+digraph G {
+  graph [rankdir=TB, fontname="DejaVu Sans", fontsize=15, nodesep=0.3, ranksep=0.3, newrank=true, splines=true];
+  node [fontname="DejaVu Sans", fontsize=14, shape=box, style="rounded,filled", fillcolor="#f4f4f4", color="#666666", width=2.6];
+  edge [fontname="DejaVu Sans", fontsize=12, color="#555555", arrowsize=0.7];
+  subgraph cluster_k { label="Klient (portal)"; style="rounded"; color="#999999";
+    k0 [label="", shape=circle, width=0.3, fixedsize=true, fillcolor="#333333"];
+    k1 [label="Wyszukanie filmu\ni wybór punktu odbioru"];
+    k2 [label="Złożenie rezerwacji"];
+    k3 [label="Odbiór e-maila\n„egzemplarz gotowy”"];
+    k4 [label="Odbiór w punkcie\nw ciągu 48 h"];
+    kE [label="", shape=doublecircle, width=0.25, fixedsize=true, fillcolor="#333333"];
+  }
+  subgraph cluster_s { label="System CineRent"; style="rounded"; color="#3a6ea5";
+    node [fillcolor="#e7f1fb", color="#3a6ea5"];
+    s1 [label="Kontrola: konto aktywne,\nlimit rezerwacji, brak zaległości", shape=diamond, style=filled, width=3.6, height=1.1];
+    s2 [label="Rezerwacja OCZEKUJE,\nmiejsce w kolejce"];
+    s3 [label="Wolny egzemplarz\nw punkcie?", shape=diamond, style=filled, width=2.6, height=0.9];
+    s4 [label="Przydział egzemplarza,\nstatus GOTOWA, e-mail"];
+    s5 [label="Minęło 48 h?", shape=diamond, style=filled, width=2.2, height=0.8];
+    s6 [label="Rezerwacja WYGASŁA,\negzemplarz dla następnej osoby"];
+    s7 [label="Odmowa z podaniem\nprzyczyny"];
+  }
+  subgraph cluster_p { label="Pracownik punktu"; style="rounded"; color="#999999";
+    p1 [label="Zwrot egzemplarza\nprzez innego klienta"];
+    p2 [label="Wydanie zarezerwowanego\negzemplarza (proces wydania)"];
+  }
+  k0 -> k1 -> k2 -> s1;
+  s1 -> s2 [label=" spełniona"]; s1 -> s7 [label=" niespełniona"];
+  s2 -> s3; s3 -> s4 [label=" tak"]; s3 -> p1 [label=" nie – czeka"]; p1 -> s4;
+  s4 -> k3 -> s5; s5 -> k4 [label=" nie"]; s5 -> s6 [label=" tak"];
+  k4 -> p2 -> kE; s6 -> kE; s7 -> kE;
+  {rank=same; k2; s1;} {rank=same; s3; p1;} {rank=same; k3; s4;} {rank=same; k4; p2; s6;}
+}

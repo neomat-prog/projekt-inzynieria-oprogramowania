@@ -1,0 +1,24 @@
+digraph ORG {
+  graph [rankdir=LR, fontname="DejaVu Sans", nodesep=0.15, ranksep=0.6];
+  node [fontname="DejaVu Sans", fontsize=13, shape=box, style="rounded,filled", fillcolor="#f4f4f4", color="#666666", width=3.4];
+  edge [color="#555555", arrowhead=none];
+  W [label="Właściciel\n(zarząd, finanse, zakupy tytułów)", fillcolor="#f9eeda", color="#a07a2a", width=3.2];
+  subgraph cluster_p { label="Punkty wypożyczeń (obsługa klienta)"; style="rounded"; color="#3a6ea5"; fontname="DejaVu Sans"; fontsize=13;
+    K1 [label="Kierownik punktu 1\n+ 3 pracowników ladowych"]; K2 [label="Kierownik punktu 2\n+ 3 pracowników ladowych"]; K3 [label="Kierownik punktu 3\n+ 2 pracowników ladowych"];
+  }
+  subgraph cluster_z { label="Zaplecze"; style="rounded"; color="#4a8a4a"; fontname="DejaVu Sans"; fontsize=13;
+    M [label="Zaopatrzenie i magazyn\n(magazynier, magazyn przy punkcie 1)"];
+    L [label="Logistyka\n(przesunięcia między punktami,\nkurs 1× dziennie)"];
+    R [label="Marketing i reklama\n(właściciel + agencja zewn.)"];
+    S [label="Kadry i szkolenia\n(kierownicy: szkolenie stanowiskowe)"];
+  }
+  subgraph cluster_x { label="Usługi zewnętrzne"; style="rounded,dashed"; color="#999999"; fontname="DejaVu Sans"; fontsize=13;
+    B [label="Biuro rachunkowe\n(księgowość, płace)", style="rounded,dashed,filled"];
+    I [label="Dostawca CineRent\n(IT: SaaS / E2E, wsparcie)", style="rounded,dashed,filled", fillcolor="#e7f1fb", color="#3a6ea5"];
+    D [label="Dystrybutorzy nośników\n(licencje na wypożyczanie)", style="rounded,dashed,filled"];
+  }
+  W -> K1; W -> K2; W -> K3; W -> M; W -> L; W -> R; W -> S;
+  W -> B [style=dashed]; W -> I [style=dashed]; M -> D [style=dashed];
+
+
+}

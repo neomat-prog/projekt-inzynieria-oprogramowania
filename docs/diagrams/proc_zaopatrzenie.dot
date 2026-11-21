@@ -1,0 +1,31 @@
+digraph G {
+  graph [rankdir=TB, fontname="DejaVu Sans", fontsize=15, nodesep=0.3, ranksep=0.3, newrank=true];
+  node [fontname="DejaVu Sans", fontsize=14, shape=box, style="rounded,filled", fillcolor="#f4f4f4", color="#666666", width=2.6];
+  edge [fontname="DejaVu Sans", fontsize=12, color="#555555", arrowsize=0.7];
+  subgraph cluster_w { label="Właściciel / kierownik"; style="rounded"; color="#999999";
+    w0 [label="", shape=circle, width=0.3, fixedsize=true, fillcolor="#333333"];
+    w1 [label="Analiza raportów: ranking,\nkolejki rezerwacji, tytuły bez ruchu"];
+    w2 [label="Zamówienie nowości\ni dodatkowych kopii"];
+    w3 [label="Decyzja o wycofaniu\ntytułów bez ruchu"];
+  }
+  subgraph cluster_d { label="Dystrybutor"; style="rounded,dashed"; color="#999999";
+    d1 [label="Dostawa nośników\nz licencją na wypożyczanie"];
+  }
+  subgraph cluster_m { label="Magazyn i logistyka"; style="rounded"; color="#999999";
+    m1 [label="Przyjęcie dostawy,\nnaklejenie etykiet"];
+    m2 [label="Rozwiezienie do punktów\n(kurs 1× dziennie)"];
+  }
+  subgraph cluster_s { label="System CineRent"; style="rounded"; color="#3a6ea5";
+    node [fillcolor="#e7f1fb", color="#3a6ea5"];
+    s0 [label="Raporty z danych\nwypożyczeń i rezerwacji"];
+    s1 [label="Film w katalogu?", shape=diamond, style=filled, width=2.4, height=0.8];
+    s2 [label="Dodanie tytułu\n(import opisu z API)"];
+    s3 [label="Ewidencja egzemplarzy,\ngenerowanie etykiet PDF"];
+    s4 [label="Przesunięcie do punktu,\nhistoria lokalizacji"];
+    s5 [label="Status WYCOFANY"];
+    sE [label="", shape=doublecircle, width=0.25, fixedsize=true, fillcolor="#333333"];
+  }
+  w0 -> s0 -> w1 -> w2 -> d1 -> m1 -> s1; s1 -> s2 [label=" nie"]; s1 -> s3 [label=" tak"]; s2 -> s3;
+  s3 -> m2 -> s4 -> sE; w1 -> w3 -> s5 -> sE;
+  {rank=same; w1; s0;}
+}

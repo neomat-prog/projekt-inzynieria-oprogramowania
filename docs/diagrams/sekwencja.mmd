@@ -1,0 +1,27 @@
+sequenceDiagram
+  autonumber
+  actor P as Pracownik
+  participant UI as Panel ladowy (React)
+  participant C as RentalController
+  participant S as RentalService
+  participant R as RentalRepository
+  participant DB as Oracle: PKG_RENTAL
+  P->>UI: skan karty i kodów egzemplarzy
+  UI->>C: POST /api/rentals (JWT)
+  C->>C: weryfikacja tokenu i roli
+  C->>S: checkOut(CheckOutRequest)
+  S->>R: checkOut(customerId, employeeId, storeId, barcodes)
+  R->>DB: pobranie połączenia, set_company(company_id)
+  R->>DB: CHECK_OUT(customer, employee, store, t_barcodes)
+  alt kontrole spełnione
+    DB-->>R: id wypożyczenia, terminy, opłata
+    R-->>S: CheckOutResponse
+    S-->>C: COMMIT transakcji
+    C-->>UI: 201 Created
+    UI-->>P: potwierdzenie i kwota do zapłaty
+  else naruszona reguła (ORA-20010..20013)
+    DB-->>R: wyjątek i ROLLBACK
+    R-->>C: wyjątek domenowy
+    C-->>UI: 409 Conflict z komunikatem
+    UI-->>P: przyczyna odmowy
+  end

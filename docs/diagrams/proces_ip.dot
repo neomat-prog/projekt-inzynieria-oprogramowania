@@ -1,0 +1,38 @@
+digraph G {
+  graph [rankdir=TB, fontname="DejaVu Sans", fontsize=15, nodesep=0.3, ranksep=0.32, newrank=true, splines=true];
+  node  [fontname="DejaVu Sans", fontsize=14, shape=box, style="rounded,filled", fillcolor="#f4f4f4", color="#666666", width=2.2];
+  edge  [fontname="DejaVu Sans", fontsize=12, color="#555555", arrowsize=0.7];
+  subgraph cluster_k { label="Klient"; style="rounded"; color="#999999";
+    k0 [label="Start", shape=circle, width=0.35, fixedsize=true, fillcolor="#333333", fontcolor="white", fontsize=7];
+    k1 [label="Wybór filmu w portalu\nlub przy ladzie"];
+    k2 [label="Rezerwacja online\n(opcjonalnie)"];
+    k3 [label="Zwrot nośnika\nw dowolnym punkcie firmy"];
+    k4 [label="Zapłata kary\n(jeśli naliczona)"];
+    kE [label="Koniec", shape=doublecircle, width=0.35, fixedsize=true, fillcolor="#333333", fontcolor="white", fontsize=7];
+  }
+  subgraph cluster_p { label="Pracownik punktu"; style="rounded"; color="#999999";
+    p1 [label="Skan karty klienta\ni kodów egzemplarzy"];
+    p2 [label="Wydanie nośników,\nprzyjęcie opłaty"];
+    p3 [label="Skan zwracanego\negzemplarza, ocena stanu"];
+    p5 [label="Odmowa wydania\nz podaniem przyczyny"];
+  }
+  subgraph cluster_s { label="System CineRent (aplikacja + baza Oracle)"; style="rounded"; color="#3a6ea5";
+    node [fillcolor="#e7f1fb", color="#3a6ea5"];
+    s1 [label="Kontrole: dostępność,\nlimit, zaległości, wiek", shape=diamond, style="filled", width=2.6, height=1.0];
+    s2 [label="Termin zwrotu i opłata\nwg cennika z dnia wypożyczenia"];
+    s3 [label="Przypomnienie e-mail\ndzień przed terminem"];
+    s4 [label="Zwrot po terminie?", shape=diamond, style="filled", width=2.0, height=0.8];
+    s5 [label="Kara za każdą\nrozpoczętą dobę"];
+    s6 [label="Egzemplarz DOSTĘPNY\nlub ZAREZERWOWANY dla kolejki"];
+  }
+  k0 -> k1; k1 -> k2 [style=dashed]; k1 -> p1; k2 -> p1 [style=dashed, label=" odbiór\n w 48 h"];
+  p1 -> s1; s1 -> s2 [label=" spełnione"]; s1 -> p5 [label=" niespełnione"];
+  s2 -> p2; p2 -> s3; s3 -> k3; k3 -> p3; p3 -> s4;
+  s4 -> s5 [label=" tak"]; s4 -> s6 [label=" nie"]; s5 -> k4; k4 -> s6 [style=invis]; s5 -> s6; k4 -> kE; s6 -> kE [style=invis];
+  {rank=same; k1; p1;}
+  {rank=same; s2; p5;}
+  {rank=same; p2;}
+  {rank=same; k3; s3;}
+  {rank=same; p3;}
+  {rank=same; s5; k4;}
+}

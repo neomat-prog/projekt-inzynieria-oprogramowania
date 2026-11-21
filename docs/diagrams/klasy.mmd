@@ -1,0 +1,68 @@
+classDiagram
+  direction TB
+  class WypozyczenieController {
+    +POST /api/wypozyczenia
+    +POST /api/zwroty
+    +GET /api/zaleglosci
+  }
+  class WypozyczenieService {
+    +wydaj(WydanieRequest req) WydanieResponse
+    +przyjmijZwrot(String kodKreskowy, boolean uszkodzony) ZwrotResponse
+  }
+  class WypozyczenieRepository {
+    -SimpleJdbcCall wydajCall
+    -SimpleJdbcCall zwrocCall
+    +wydaj(long klientId, List~String~ kody) long
+    +zwroc(String kod, boolean uszkodzony) BigDecimal
+    +zalegle(long punktId) List~ZaleglaPozycja~
+  }
+  class KontekstFirmyDataSource {
+    +getConnection() Connection
+  }
+  class KontekstFirmy {
+    +ustaw(Connection c, long firmaId)
+    +wyczysc(Connection c)
+  }
+  class OracleBladTranslator {
+    +naWyjatekDomenowy(SQLException e) RuntimeException
+  }
+  class WydanieRequest {
+    +long klientId
+    +List~String~ kodyKreskowe
+  }
+  class Egzemplarz {
+    +long id
+    +String kodKreskowy
+    +String kodFormatu
+    +StatusEgzemplarza status
+  }
+  class StatusEgzemplarza {
+    <<enumeration>>
+    DOSTEPNY
+    ZAREZERWOWANY
+    WYPOZYCZONY
+    USZKODZONY
+    W_NAPRAWIE
+    WYCOFANY
+  }
+  class Wypozyczenie {
+    +long id
+    +LocalDateTime data
+    +BigDecimal sumaDoZaplaty
+    +List~PozycjaWypozyczenia~ pozycje
+  }
+  class PozycjaWypozyczenia {
+    +LocalDate terminZwrotu
+    +LocalDateTime dataZwrotu
+    +BigDecimal oplata
+    +BigDecimal kara
+  }
+  WypozyczenieController ..> WypozyczenieService
+  WypozyczenieController ..> WydanieRequest
+  WypozyczenieService ..> WypozyczenieRepository
+  WypozyczenieRepository ..> OracleBladTranslator
+  KontekstFirmyDataSource ..> KontekstFirmy
+  WypozyczenieRepository ..> KontekstFirmyDataSource
+  Wypozyczenie "1" *-- "1..*" PozycjaWypozyczenia
+  PozycjaWypozyczenia "0..*" --> "1" Egzemplarz
+  Egzemplarz --> StatusEgzemplarza

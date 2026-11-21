@@ -1,0 +1,18 @@
+digraph G {
+  graph [rankdir=TB, fontname="DejaVu Sans", nodesep=0.45, ranksep=0.9];
+  node [fontname="DejaVu Sans", fontsize=15];
+  edge [fontname="DejaVu Sans", fontsize=12.5, color="#555555", arrowsize=0.7];
+  subgraph cluster_a { label="Aktorzy"; style=invis;
+    node [shape=box, style="rounded,filled", fillcolor="#f9eeda", color="#a07a2a", width=1.6];
+    g [label="Gość"]; k [label="Klient"]; p [label="Pracownik punktu"]; m [label="Kierownik punktu"]; a [label="Administrator firmy\n(właściciel)"]; o [label="Operator platformy\n(dostawca SaaS)"];
+  }
+  sys [label="CineRent\n\nportal klienta · panel ladowy\npanel administracyjny · panel operatora\n\nbaza Oracle (PL/SQL)", shape=box, style="rounded,filled", fillcolor="#e7f1fb", color="#3a6ea5", width=2.8, height=2.4, fontsize=15];
+  subgraph cluster_z { label="Systemy zewnętrzne"; style=invis;
+    node [shape=box, style="filled", fillcolor="#e5f4e4", color="#4a8a4a", width=1.6];
+    smtp [label="Serwer poczty\n(SMTP)"]; tmdb [label="Serwis danych o filmach\n(np. TMDB API)"]; ks [label="Biuro rachunkowe\n(eksport CSV)"];
+  }
+  g -> sys [label="przegląd\nkatalogu"]; k -> sys [label="konto, rezerwacje,\nhistoria"];
+  p -> sys [label="wydania, zwroty,\npłatności"]; m -> sys [label="egzemplarze,\ncennik, raporty"];
+  a -> sys [label="użytkownicy, punkty,\nraporty firmy"]; o -> sys [label="firmy-klienci,\nwdrożenia"];
+  sys -> smtp [label="powiadomienia"]; sys -> tmdb [label="import opisów\ni okładek", dir=both]; sys -> ks [label="zestawienia\nprzychodów"];
+}

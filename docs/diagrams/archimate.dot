@@ -1,0 +1,26 @@
+digraph G {
+  graph [rankdir=TB, fontname="DejaVu Sans", fontsize=15, nodesep=0.2, ranksep=0.45, compound=true];
+  node [fontname="DejaVu Sans", fontsize=13, shape=box, style="rounded,filled", width=1.7];
+  edge [color="#555555", arrowsize=0.6, fontname="DejaVu Sans", fontsize=11];
+  subgraph cluster_b { label="Warstwa biznesowa"; style="filled"; fillcolor="#fffbe0"; color="#c9b44a";
+    node [fillcolor="#ffffb5", color="#a09030"];
+    ba1 [label="Klient\n(aktor)"]; ba2 [label="Pracownik punktu\n(aktor)"]; ba3 [label="Kierownik / właściciel\n(rola)"];
+    bp1 [label="Rezerwacja filmu\n(proces)"]; bp2 [label="Wypożyczenie i zwrot\n(proces)"]; bp3 [label="Rozliczenie opłat i kar\n(proces)"]; bp4 [label="Zarządzanie egzemplarzami\ni cennikiem (proces)"];
+    bs1 [label="Usługa: wypożyczenie\nnośnika (produkt)"];
+  }
+  subgraph cluster_a { label="Warstwa aplikacji (modularny monolit Spring Boot + React)"; style="filled"; fillcolor="#eaf6fd"; color="#4a90b8";
+    node [fillcolor="#b5ffff", color="#3a80a0"];
+    ac1 [label="Portal klienta\n(React)"]; ac2 [label="Panel ladowy\n(React)"]; ac3 [label="Panel administracyjny\n(React)"];
+    am1 [label="Moduł katalog"]; am2 [label="Moduł klienci\ni konta"]; am3 [label="Moduł wypożyczenia\ni rezerwacje"]; am4 [label="Moduł płatności\ni raporty"]; am5 [label="Moduł\npowiadomienia"];
+    ad [label="Pakiety PL/SQL\n(logika transakcyjna)"];
+  }
+  subgraph cluster_t { label="Warstwa technologiczna"; style="filled"; fillcolor="#eef8e8"; color="#5a9a4a";
+    node [fillcolor="#c9e7b7", color="#4a8a3a", shape=box3d, style="filled"];
+    t1 [label="Serwer aplikacyjny\nDocker: NGINX + backend"]; t2 [label="Serwer bazy\nOracle CDB: PDB_SHARED\n+ PDB dedykowane"]; t3 [label="Serwer SMTP"]; t4 [label="Magazyn kopii\n(RMAN, Data Pump)"];
+  }
+  ba1 -> bp1; ba2 -> bp2; ba3 -> bp4; bp1 -> bp2; bp2 -> bp3; bp2 -> bs1 [arrowhead=empty];
+  bp1 -> ac1 [style=dashed, label="obsługiwany przez"]; bp2 -> ac2 [style=dashed]; bp4 -> ac3 [style=dashed]; bp3 -> ac2 [style=dashed];
+  ac1 -> am1; ac1 -> am3; ac2 -> am3; ac2 -> am4; ac3 -> am2; ac3 -> am4; ac2 -> am2;
+  am1 -> ad; am2 -> ad; am3 -> ad; am4 -> ad; am3 -> am5;
+  ad -> t2 [style=dashed, label="działa na"]; am3 -> t1 [style=dashed, lhead=cluster_t]; am5 -> t3 [style=dashed]; t2 -> t4;
+}
