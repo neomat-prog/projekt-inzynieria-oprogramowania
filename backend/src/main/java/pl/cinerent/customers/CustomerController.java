@@ -42,7 +42,7 @@ public class CustomerController {
 
     @GetMapping
     public List<CustomerView> search(@RequestParam("q") String query) {
-        if (query == null || query.trim().length() < 2) {
+        if (query.strip().length() < 2) {
             return List.of();
         }
         return customers.search(query);

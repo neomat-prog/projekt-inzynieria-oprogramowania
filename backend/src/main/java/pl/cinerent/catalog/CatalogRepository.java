@@ -87,13 +87,13 @@ public class CatalogRepository {
             (rs, i) -> new Availability(rs.getLong("store_id"), rs.getString("store_name"),
                 rs.getString("format_code"), rs.getInt("total_copies"), rs.getInt("available_copies")),
             movieId);
-        return Optional.of(new MovieDetails(movie.get(0), description, credits, availability));
+        return Optional.of(new MovieDetails(movie.getFirst(), description, credits, availability));
     }
 
     public List<Genre> genres() {
         return jdbc.query("SELECT genre_id, name, parent_genre_id FROM genre ORDER BY name",
             (rs, i) -> new Genre(rs.getLong("genre_id"), rs.getString("name"),
-                (Long) rs.getObject("parent_genre_id", Long.class)));
+                rs.getObject("parent_genre_id", Long.class)));
     }
 
     public List<Store> stores() {

@@ -9,8 +9,6 @@ spring:
     host: ${MAIL_HOST:localhost}
     port: ${MAIL_PORT:1025}
   jackson:
-    serialization:
-      write-dates-as-timestamps: false
     time-zone: Europe/Warsaw
   threads:
     virtual:
@@ -21,9 +19,6 @@ server:
   shutdown: graceful
 
 cinerent:
-  db:
-    schema: ${DB_SCHEMA:CINERENT}
-    pool-max: ${DB_POOL_MAX:20}
   jwt:
     # HS256 secret, at least 32 bytes; set JWT_SECRET in production
     secret: ${JWT_SECRET:cinerent-local-development-secret-2026!}
@@ -32,8 +27,6 @@ cinerent:
     enabled: ${NOTIFICATIONS_ENABLED:true}
     from: noreply@cinerent.pl
     interval-ms: 60000
-  cors:
-    allowed-origins: ${CORS_ORIGINS:http://localhost:5173}
 
 management:
   endpoints:

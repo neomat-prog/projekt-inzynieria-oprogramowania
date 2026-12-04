@@ -3,55 +3,36 @@ import type { ApiErrorBody } from './types';
 
 const TOKEN_KEY = 'cinerent.token';
 
-export function getToken(): string | null {
-  try {
-    return window.localStorage.getItem(TOKEN_KEY);
-  } catch {
-    return null;
-  }
-}
+export const getToken = (): string | null => localStorage.getItem(TOKEN_KEY);
 
 export function setToken(token: string | null): void {
-  try {
-    if (token) window.localStorage.setItem(TOKEN_KEY, token);
-    else window.localStorage.removeItem(TOKEN_KEY);
-  } catch {
-    // private mode: the token lives only in memory of the AuthProvider
-  }
+  if (token) localStorage.setItem(TOKEN_KEY, token);
+  else localStorage.removeItem(TOKEN_KEY);
 }
 
-/** Called on 401 so that the application can return to the login screen. */
-let onUnauthorized: () => void = () => {};
-export function setUnauthorizedHandler(handler: () => void): void {
-  onUnauthorized = handler;
-}
+/** Error code when the response has no API error body (e.g. 401 from Spring Security). */
+const codeOf = (status: number) =>
+  status === 401 ? 'INVALID_CREDENTIALS' : status === 403 ? 'FORBIDDEN' : 'DATABASE_ERROR';
 
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers);
-  if (init.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
+  if (init.body) headers.set('Content-Type', 'application/json');
   const token = getToken();
   if (token) headers.set('Authorization', `Bearer ${token}`);
 
-  let response: Response;
-  try {
-    response = await fetch(path, { ...init, headers });
-  } catch {
-    throw new ApiError(0, { code: 'NETWORK', oracleCode: null, detail: '', data: {}, timestamp: '' });
+  const response = await fetch(path, { ...init, headers }).catch(() => {
+    throw new ApiError(0, { code: 'NETWORK', detail: '', data: {} });
+  });
+  if (response.status === 401 && token) {
+    // expired token: back to the login screen with a clean state
+    setToken(null);
+    window.location.assign('/login');
   }
-
-  if (response.status === 401 && token) onUnauthorized();
   if (!response.ok) {
-    let body: ApiErrorBody;
-    try {
-      body = (await response.json()) as ApiErrorBody;
-    } catch {
-      body = { code: response.status === 403 ? 'FORBIDDEN' : 'DATABASE_ERROR',
-        oracleCode: null, detail: response.statusText, data: {}, timestamp: '' };
-    }
-    if (!body.code) body.code = response.status === 401 ? 'INVALID_CREDENTIALS' : 'DATABASE_ERROR';
-    throw new ApiError(response.status, body);
+    const body = (await response.json().catch(() => null)) as ApiErrorBody | null;
+    throw new ApiError(response.status,
+      body?.code ? body : { code: codeOf(response.status), detail: response.statusText, data: {} });
   }
-  if (response.status === 204) return undefined as T;
   return (await response.json()) as T;
 }
 

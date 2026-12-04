@@ -21,7 +21,7 @@ export function OverduePanel() {
 
   return (
     <Stack spacing={2}>
-      <Stack direction="row" spacing={2} alignItems="center">
+      <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
         <TextField select label="Zakres" value={scope} onChange={(e) => setScope(e.target.value as 'store' | 'all')}
           sx={{ minWidth: 220 }}>
           <MenuItem value="store">Mój punkt ({user?.storeName})</MenuItem>

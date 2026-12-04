@@ -30,11 +30,11 @@ cinerent/
 │   ├── install.sh              # instalacja wszystkich skryptów po kolei
 │   ├── docker/                 # skrypt startowy kontenera Oracle
 │   └── tests/                  # testy utPLSQL
-├── backend/                    # Spring Boot 3, Java 21, Maven
+├── backend/                    # Spring Boot 4, Java 21, Maven
 │   └── src/main/java/pl/cinerent/
 │       ├── common/             # bezpieczeństwo (JWT), kontekst firmy, błędy Oracle
 │       ├── catalog/  customers/  rentals/  payments/  notifications/  platform/
-├── frontend/                   # React 18 + TypeScript (Vite, MUI)
+├── frontend/                   # React 19 + TypeScript (Vite, MUI, React Router)
 │   └── src/{portal,counter,admin,operator,shared}/
 └── docs/                       # diagramy z raportów (ArchiMate, UML, ER)
 ```
@@ -105,7 +105,7 @@ cd frontend && npm ci && npm run dev
 ```
 
 Zmienne backendu: `DB_URL`, `DB_USER`, `DB_PASSWORD`, `JWT_SECRET` (min. 32 znaki), `MAIL_HOST`, `MAIL_PORT`,
-`CORS_ORIGINS`, `NOTIFICATIONS_ENABLED`.
+`NOTIFICATIONS_ENABLED`. CORS nie jest potrzebny: w dev Vite przekierowuje `/api`, w Dockerze NGINX serwuje oba.
 
 ## Testy
 

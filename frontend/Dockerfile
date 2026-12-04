@@ -1,5 +1,5 @@
 # Build the static application
-FROM node:20-alpine AS build
+FROM node:24-slim AS build
 WORKDIR /src
 COPY package.json package-lock.json ./
 RUN npm ci

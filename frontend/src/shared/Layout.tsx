@@ -1,12 +1,11 @@
 import { AppBar, Box, Button, Container, Stack, Toolbar, Typography } from '@mui/material';
 import LogoutIcon from '@mui/icons-material/Logout';
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { NavLink, Outlet } from 'react-router';
 import { useAuth } from './auth';
 import { ROLE_NAMES } from './format';
 
 export function Layout() {
   const { user, hasRole, logout } = useAuth();
-  const navigate = useNavigate();
 
   const links = [
     hasRole('CLERK') && { to: '/counter', label: 'Lada' },
@@ -36,7 +35,7 @@ export function Layout() {
             ))}
           </Stack>
           {user && (
-            <Stack direction="row" spacing={2} alignItems="center">
+            <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
               <Box sx={{ textAlign: 'right', lineHeight: 1.2 }}>
                 <Typography variant="body2" sx={{ fontWeight: 600 }}>{user.displayName}</Typography>
                 <Typography variant="caption" sx={{ opacity: 0.85 }}>
@@ -44,16 +43,7 @@ export function Layout() {
                   {user.storeName ? ` · ${user.storeName}` : user.companyName ? ` · ${user.companyName}` : ''}
                 </Typography>
               </Box>
-              <Button
-                color="inherit"
-                startIcon={<LogoutIcon />}
-                onClick={() => {
-                  logout();
-                  navigate('/login');
-                }}
-              >
-                Wyloguj
-              </Button>
+              <Button color="inherit" startIcon={<LogoutIcon />} onClick={logout}>Wyloguj</Button>
             </Stack>
           )}
         </Toolbar>

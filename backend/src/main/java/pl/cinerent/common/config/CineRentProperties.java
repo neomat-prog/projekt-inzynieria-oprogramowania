@@ -5,16 +5,12 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /** Application settings (prefix "cinerent" in application.yml). */
 @ConfigurationProperties(prefix = "cinerent")
-public record CineRentProperties(Db db, Jwt jwt, Notifications notifications) {
-
-    /** Schema that owns the database objects, e.g. CINERENT. */
-    public record Db(String schema) {
-    }
+public record CineRentProperties(Jwt jwt, Notifications notifications) {
 
     /** HS256 secret (at least 32 bytes) and token lifetime. */
     public record Jwt(String secret, Duration ttl) {
     }
 
-    public record Notifications(boolean enabled, String from) {
+    public record Notifications(String from) {
     }
 }

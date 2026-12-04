@@ -36,7 +36,7 @@ export function MovieDialog({ movieId, basePath, onClose }: Props) {
         {query.isError && <Alert severity="error">{userMessage(query.error)}</Alert>}
         {d && (
           <Stack spacing={2}>
-            <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+            <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap' }} useFlexGap>
               <Chip size="small" label={`${d.movie.runtimeMin} min`} />
               <Chip size="small" label={`od ${d.movie.ageRating} lat`} />
               {d.movie.newRelease && <Chip size="small" color="secondary" label="Nowość" />}

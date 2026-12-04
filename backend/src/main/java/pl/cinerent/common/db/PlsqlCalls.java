@@ -1,20 +1,28 @@
 package pl.cinerent.common.db;
 
+import java.math.BigDecimal;
 import java.sql.CallableStatement;
+import java.sql.Connection;
 import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.sql.Types;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import oracle.jdbc.OracleConnection;
 import oracle.jdbc.OracleTypes;
 import org.springframework.jdbc.core.ConnectionCallback;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Component;
 
-/** Calls of PL/SQL functions that return a SYS_REFCURSOR, and of procedures. */
+/** Calls of PL/SQL functions and procedures (JDBC escape syntax, positional arguments). */
 @Component
 public class PlsqlCalls {
+
+    /** Argument of an Oracle collection type, e.g. {@code new OracleArray("CINERENT.T_BARCODES", codes)}. */
+    public record OracleArray(String type, Object[] elements) {
+    }
 
     private final JdbcTemplate jdbc;
 
@@ -22,55 +30,58 @@ public class PlsqlCalls {
         this.jdbc = jdbc;
     }
 
+    /** Function returning a SYS_REFCURSOR, mapped row by row. */
     public <T> List<T> cursorFunction(String function, RowMapper<T> mapper, Object... args) {
-        String sql = "{? = call " + function + "(" + placeholders(args.length) + ")}";
-        return jdbc.execute((ConnectionCallback<List<T>>) con -> {
-            try (CallableStatement cs = con.prepareCall(sql)) {
-                cs.registerOutParameter(1, OracleTypes.CURSOR);
-                bind(cs, 2, args);
-                cs.execute();
-                List<T> rows = new ArrayList<>();
-                try (ResultSet rs = (ResultSet) cs.getObject(1)) {
-                    int row = 0;
-                    while (rs.next()) {
-                        rows.add(mapper.mapRow(rs, row++));
-                    }
+        return call("{? = call %s(%s)}", function, OracleTypes.CURSOR, args, cs -> {
+            List<T> rows = new ArrayList<>();
+            try (ResultSet rs = (ResultSet) cs.getObject(1)) {
+                for (int row = 0; rs.next(); row++) {
+                    rows.add(mapper.mapRow(rs, row));
                 }
-                return rows;
             }
+            return rows;
         });
+    }
+
+    /** Function returning a NUMBER. */
+    public BigDecimal numberFunction(String function, Object... args) {
+        return call("{? = call %s(%s)}", function, Types.NUMERIC, args, cs -> cs.getBigDecimal(1));
     }
 
     public void procedure(String procedure, Object... args) {
-        String sql = "{call " + procedure + "(" + placeholders(args.length) + ")}";
-        jdbc.execute((ConnectionCallback<Void>) con -> {
+        call("{call %s(%s)}", procedure, null, args, cs -> null);
+    }
+
+    /** @param outType SQL type of the function result, null for a procedure */
+    private <T> T call(String template, String name, Integer outType, Object[] args, Result<T> result) {
+        String sql = template.formatted(name, String.join(", ", Collections.nCopies(args.length, "?")));
+        return jdbc.execute((ConnectionCallback<T>) con -> {
             try (CallableStatement cs = con.prepareCall(sql)) {
-                bind(cs, 1, args);
+                int first = 1;
+                if (outType != null) {
+                    cs.registerOutParameter(first++, outType);
+                }
+                for (int i = 0; i < args.length; i++) {
+                    bind(con, cs, first + i, args[i]);
+                }
                 cs.execute();
-                return null;
+                return result.read(cs);
             }
         });
     }
 
-    private static void bind(CallableStatement cs, int first, Object[] args) throws java.sql.SQLException {
-        for (int i = 0; i < args.length; i++) {
-            if (args[i] == null) {
-                cs.setNull(first + i, Types.VARCHAR);
-            } else {
-                cs.setObject(first + i, args[i]);
-            }
+    private static void bind(Connection con, CallableStatement cs, int index, Object value) throws SQLException {
+        switch (value) {
+            case null -> cs.setNull(index, Types.VARCHAR);
+            case Boolean flag -> cs.setBoolean(index, flag);   // PL/SQL BOOLEAN
+            case OracleArray(String type, Object[] elements) ->
+                cs.setArray(index, con.unwrap(OracleConnection.class).createOracleArray(type, elements));
+            default -> cs.setObject(index, value);
         }
     }
 
-    private static String placeholders(int n) {
-        return String.join(", ", Collections.nCopies(n, "?"));
-    }
-
-    /**
-     * Sets the company context on the connection of the current transaction
-     * (used during login, before the user has a token).
-     */
-    public void setCompanyContext(long companyId) {
-        procedure("rental_ctx_pkg.set_company", companyId);
+    @FunctionalInterface
+    private interface Result<T> {
+        T read(CallableStatement cs) throws SQLException;
     }
 }

@@ -61,7 +61,7 @@ class RentalScenariosIT {
     private static final String PASSWORD = "Cinerent2026!";
 
     @Container
-    static final OracleContainer ORACLE = new OracleContainer("gvenzl/oracle-free:23-slim-faststart")
+    static final OracleContainer ORACLE = new OracleContainer("gvenzl/oracle-free:23-faststart")
         .withEnv("TZ", "Europe/Warsaw")
         .withCopyFileToContainer(MountableFile.forHostPath(Path.of("../db"), 0755), "/opt/cinerent/db")
         .withCopyFileToContainer(MountableFile.forHostPath(Path.of("../db/docker/01_cinerent_init.sh"), 0755),
@@ -80,7 +80,6 @@ class RentalScenariosIT {
     @Autowired private RentalService rentals;
     @Autowired private CustomerRepository customers;
     @Autowired private CatalogRepository catalog;
-    @Autowired private OracleErrorTranslator translator;
 
     @AfterEach
     void logout() {
@@ -152,9 +151,9 @@ class RentalScenariosIT {
 
         assertThat(r.lateFee()).isEqualByComparingTo(new BigDecimal("6.00"));   // 3 x 2.00
         assertThat(r.item().daysLate()).isEqualTo(3);
-        assertThat(r.copyStatus()).isEqualTo(CopyStatus.AVAILABLE);
+        assertThat(r.item().copy().status()).isEqualTo(CopyStatus.AVAILABLE);
         MovieSummary matrixInLigota = catalog.search(new CatalogSearch("Matrix", null, store("Kadr Ligota"), "DVD", false))
-            .get(0);
+            .getFirst();
         assertThat(matrixInLigota.availableCopies()).isEqualTo(1);
     }
 
@@ -256,9 +255,8 @@ class RentalScenariosIT {
 
     @SafeVarargs
     private List<Object> concurrently(Callable<Object>... actions) throws Exception {
-        ExecutorService pool = Executors.newFixedThreadPool(actions.length);
         CountDownLatch start = new CountDownLatch(1);
-        try {
+        try (ExecutorService pool = Executors.newVirtualThreadPerTaskExecutor()) {
             List<Future<Object>> futures = new ArrayList<>();
             for (Callable<Object> action : actions) {
                 futures.add(pool.submit(() -> {
@@ -278,8 +276,6 @@ class RentalScenariosIT {
                 results.add(f.get());
             }
             return results;
-        } finally {
-            pool.shutdown();
         }
     }
 
@@ -292,15 +288,14 @@ class RentalScenariosIT {
     }
 
     private long movieId(String title) {
-        return catalog.search(new CatalogSearch(title, null, null, null, false)).get(0).movieId();
+        return catalog.search(new CatalogSearch(title, null, null, null, false)).getFirst().movieId();
     }
 
     private ErrorCode code(Throwable e) {
         if (e instanceof DomainException d) {
             return d.code();
         }
-        return translator.findSqlException(e)
-            .flatMap(translator::toDomainException)
+        return OracleErrorTranslator.translate(e)
             .map(DomainException::code)
             .orElseThrow(() -> new AssertionError("Unexpected exception", e));
     }

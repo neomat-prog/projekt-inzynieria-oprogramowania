@@ -8,11 +8,16 @@ import org.springframework.transaction.annotation.Transactional;
 import pl.cinerent.common.db.DomainException;
 import pl.cinerent.common.db.ErrorCode;
 import pl.cinerent.common.security.AccountRepository.AccountRow;
-import pl.cinerent.common.security.AccountRepository.EmployeeRow;
+import pl.cinerent.common.security.AccountRepository.AccountType;
+import pl.cinerent.common.security.AppUser.Role;
 
 /** FR-16: login with e-mail and password, lock after 5 failed attempts. */
 @Service
 public class LoginService {
+
+    /** A company to choose when the same e-mail has accounts in several companies. */
+    public record CompanyChoice(Long companyId, String companyName) {
+    }
 
     private final AccountRepository accounts;
     private final PasswordEncoder passwordEncoder;
@@ -34,14 +39,10 @@ public class LoginService {
             throw new DomainException(ErrorCode.INVALID_CREDENTIALS, "Invalid login or password");
         }
         if (candidates.size() > 1) {
-            // the same e-mail in several companies: the user chooses the company
-            List<Map<String, Object>> companies = candidates.stream()
-                .map(a -> Map.<String, Object>of("companyId", a.companyId(), "companyName", a.companyName()))
-                .toList();
-            throw new DomainException(ErrorCode.AMBIGUOUS_LOGIN, "Choose the company",
-                null, Map.of("companies", companies));
+            var companies = candidates.stream().map(a -> new CompanyChoice(a.companyId(), a.companyName())).toList();
+            throw new DomainException(ErrorCode.AMBIGUOUS_LOGIN, "Choose the company", Map.of("companies", companies));
         }
-        AccountRow account = candidates.get(0);
+        AccountRow account = candidates.getFirst();
         if (account.locked()) {
             throw new DomainException(ErrorCode.ACCOUNT_LOCKED, "Account locked until " + account.lockedUntil());
         }
@@ -49,33 +50,31 @@ public class LoginService {
             accounts.registerLoginAttempt(account.accountId(), false);
             throw new DomainException(ErrorCode.INVALID_CREDENTIALS, "Invalid login or password");
         }
-        if (AppUser.CUSTOMER.equals(account.accountType()) && !account.emailConfirmed()) {
+        if (account.type() == AccountType.CUSTOMER && !account.emailConfirmed()) {
             throw new DomainException(ErrorCode.ACCOUNT_NOT_CONFIRMED, "Account not activated");
         }
         accounts.registerLoginAttempt(account.accountId(), true);
 
-        AppUser user = switch (account.accountType()) {
-            case "EMPLOYEE" -> employee(account, request.login());
-            case "CUSTOMER" -> new AppUser(account.accountId(), account.companyId(), account.companyName(),
-                account.accountType(), AppUser.CUSTOMER, null, null, null, account.customerId(),
-                request.login());
-            default -> new AppUser(account.accountId(), null, null, account.accountType(),
-                AppUser.OPERATOR, null, null, null, null, "Operator platformy");
+        AppUser user = switch (account.type()) {
+            case EMPLOYEE -> employee(account);
+            case CUSTOMER -> new AppUser(account.accountId(), account.companyId(), account.companyName(),
+                Role.CUSTOMER, null, null, null, account.customerId(), request.login());
+            case OPERATOR -> new AppUser(account.accountId(), null, null,
+                Role.PLATFORM_OPERATOR, null, null, null, null, "Operator platformy");
         };
         JwtService.IssuedToken token = jwtService.issue(user);
         return new LoginResponse(token.token(), token.expiresAt(), user);
     }
 
-    private AppUser employee(AccountRow account, String login) {
-        // EMPLOYEE is protected by VPD: the company context is needed to read the row
+    private AppUser employee(AccountRow account) {
         accounts.setCompanyContext(account.companyId());
-        EmployeeRow e = accounts.employeeDetails(account.employeeId())
+        var e = accounts.employeeDetails(account.employeeId())
             .orElseThrow(() -> new DomainException(ErrorCode.ACCOUNT_DISABLED, "Employee not found"));
         if (e.terminated()) {
             throw new DomainException(ErrorCode.ACCOUNT_DISABLED, "Employee no longer works in the company");
         }
         return new AppUser(account.accountId(), account.companyId(), account.companyName(),
-            account.accountType(), e.role(), e.employeeId(), e.storeId(), e.storeName(), null,
+            Role.valueOf(e.role()), e.employeeId(), e.storeId(), e.storeName(), null,
             e.firstName() + " " + e.lastName());
     }
 }

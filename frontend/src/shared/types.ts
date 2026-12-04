@@ -8,8 +8,9 @@ export interface AppUser {
   accountId: number;
   companyId: number | null;
   companyName: string | null;
-  accountType: string;
   role: Role;
+  /** the role and the roles it includes (COMPANY_ADMIN > STORE_MANAGER > CLERK) */
+  roles: Role[];
   employeeId: number | null;
   storeId: number | null;
   storeName: string | null;
@@ -53,9 +54,9 @@ export interface CheckOutResponse {
 }
 
 export interface CheckInResponse {
+  /** item.copy.status RESERVED: put the copy on the shelf of reservations */
   item: RentalItem;
   lateFee: number;
-  copyStatus: CopyStatus;
 }
 
 export interface CustomerView {
@@ -162,8 +163,6 @@ export interface CompanyView {
 
 export interface ApiErrorBody {
   code: string;
-  oracleCode: number | null;
   detail: string;
   data: Record<string, unknown>;
-  timestamp: string;
 }
