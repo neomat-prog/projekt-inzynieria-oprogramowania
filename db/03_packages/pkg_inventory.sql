@@ -93,11 +93,13 @@ CREATE OR REPLACE PACKAGE BODY pkg_inventory AS
                               p_daily_late_fee IN NUMBER,
                               p_rental_days    IN NUMBER,
                               p_company_id     IN NUMBER DEFAULT NULL) RETURN NUMBER IS
-    v_id price_list.price_list_id%TYPE;
+    v_id      price_list.price_list_id%TYPE;
+    -- private function: SQL cannot call it (PLS-00231), so resolve it in PL/SQL first
+    v_company price_list.company_id%TYPE := current_company(p_company_id);
   BEGIN
     INSERT INTO price_list (company_id, format_code, is_new_release, valid_from,
                             daily_rate, daily_late_fee, rental_days)
-    VALUES (current_company(p_company_id), p_format_code, p_is_new_release, TRUNC(p_valid_from),
+    VALUES (v_company, p_format_code, p_is_new_release, TRUNC(p_valid_from),
             p_daily_rate, p_daily_late_fee, p_rental_days)
     RETURNING price_list_id INTO v_id;
     RETURN v_id;

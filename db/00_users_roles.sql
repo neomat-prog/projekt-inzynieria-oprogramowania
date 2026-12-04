@@ -51,8 +51,10 @@ GRANT CREATE SESSION, CREATE TABLE, CREATE VIEW, CREATE SEQUENCE, CREATE PROCEDU
 GRANT CREATE ANY CONTEXT TO cinerent;
 GRANT EXECUTE ON sys.dbms_rls     TO cinerent;
 GRANT EXECUTE ON sys.dbms_session TO cinerent;
-GRANT CTXAPP      TO cinerent;     -- Oracle Text (catalogue search, NFR-01)
-GRANT AUDIT_ADMIN TO cinerent;     -- Unified Auditing policies (FR-30)
+-- Oracle Text (catalogue search, NFR-01) and Unified Auditing policies (FR-30).
+-- No comments after ';' here: SQL*Plus then skips the statement silently.
+GRANT CTXAPP      TO cinerent;
+GRANT AUDIT_ADMIN TO cinerent;
 
 -- -----------------------------------------------------------------------------
 -- Roles (least privilege, ZBD section 6.5)
