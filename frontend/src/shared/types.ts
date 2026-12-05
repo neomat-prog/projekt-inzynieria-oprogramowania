@@ -20,6 +20,7 @@ export interface AppUser {
 
 export interface LoginResponse {
   token: string;
+  refreshToken: string;
   expiresAt: string;
   user: AppUser;
 }

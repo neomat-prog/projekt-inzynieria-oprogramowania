@@ -98,6 +98,10 @@ BEGIN
 END;
 /
 
+-- Failed logins of every account (ZBD 4.5)
+CREATE AUDIT POLICY cinerent_failed_logon_pol ACTIONS LOGON;
+AUDIT POLICY cinerent_failed_logon_pol WHENEVER NOT SUCCESSFUL;
+
 BEGIN
   DBMS_OUTPUT.PUT_LINE('02_security: OK');
 END;

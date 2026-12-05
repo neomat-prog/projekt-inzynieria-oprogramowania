@@ -30,12 +30,13 @@ END;
 /
 
 -- -----------------------------------------------------------------------------
--- Password profile for technical accounts
+-- Password profile for technical accounts (ZBD 4.5): locked after 5 failed
+-- logins, password changed every 90 days
 -- -----------------------------------------------------------------------------
 CREATE PROFILE cinerent_app_profile LIMIT
-  FAILED_LOGIN_ATTEMPTS 10
+  FAILED_LOGIN_ATTEMPTS 5
   PASSWORD_LOCK_TIME    1/24
-  PASSWORD_LIFE_TIME    UNLIMITED
+  PASSWORD_LIFE_TIME    90
   SESSIONS_PER_USER     UNLIMITED;
 
 -- -----------------------------------------------------------------------------

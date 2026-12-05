@@ -46,6 +46,11 @@ services:
       MAIL_HOST: mailpit
       MAIL_PORT: 1025
       TZ: Europe/Warsaw
+      # IP 6.6: heap 1 GB (overrides MaxRAMPercentage of the Dockerfile)
+      JAVA_TOOL_OPTIONS: -Xmx1g
+    # IP 6.6: 2 vCPU; memory = 1 GB heap + metaspace, threads and buffers
+    cpus: 2
+    mem_limit: 1536m
     ports:
       - "8080:8080"
     depends_on:

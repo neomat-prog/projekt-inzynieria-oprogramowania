@@ -3,7 +3,9 @@ package pl.cinerent.rentals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -47,6 +49,24 @@ class RentalControllerTest {
     void requiresToken() throws Exception {
         mvc.perform(post("/api/rentals").contentType(MediaType.APPLICATION_JSON).content(BODY))
             .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void frontendOnGitHubPagesPassesCorsPreflight() throws Exception {
+        mvc.perform(options("/api/rentals")
+                .header("Origin", "https://neomat-prog.github.io")
+                .header("Access-Control-Request-Method", "POST")
+                .header("Access-Control-Request-Headers", "Authorization, Content-Type"))
+            .andExpect(status().isOk())
+            .andExpect(header().string("Access-Control-Allow-Origin", "https://neomat-prog.github.io"));
+    }
+
+    @Test
+    void otherOriginFailsCorsPreflight() throws Exception {
+        mvc.perform(options("/api/rentals")
+                .header("Origin", "https://evil.example")
+                .header("Access-Control-Request-Method", "POST"))
+            .andExpect(status().isForbidden());
     }
 
     @Test

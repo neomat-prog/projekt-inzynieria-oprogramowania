@@ -105,7 +105,9 @@ cd frontend && npm ci && npm run dev
 ```
 
 Zmienne backendu: `DB_URL`, `DB_USER`, `DB_PASSWORD`, `JWT_SECRET` (min. 32 znaki), `MAIL_HOST`, `MAIL_PORT`,
-`NOTIFICATIONS_ENABLED`. CORS nie jest potrzebny: w dev Vite przekierowuje `/api`, w Dockerze NGINX serwuje oba.
+`NOTIFICATIONS_ENABLED`, `CINERENT_CORS_ALLOWED_ORIGINS` (domyślnie `https://neomat-prog.github.io`). CORS potrzebuje
+tylko frontend na GitHub Pages (`.github/workflows/pages.yml`, adres API w zmiennej repozytorium `VITE_API_URL`);
+w dev Vite przekierowuje `/api`, w Dockerze NGINX serwuje oba z jednego adresu.
 
 ## Testy
 

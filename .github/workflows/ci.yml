@@ -52,6 +52,7 @@ jobs:
     env:
       SYS_PASSWORD: Sys_Cinerent_2026
       DB_CONNECT: localhost:1521/FREEPDB1
+      LOCK_OWNER: N   # the utPLSQL step logs in as CINERENT
     steps:
       - uses: actions/checkout@v4
       - name: Oracle Instant Client (SQL*Plus)

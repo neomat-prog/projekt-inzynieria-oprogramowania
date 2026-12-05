@@ -62,8 +62,7 @@ public class LoginService {
             case OPERATOR -> new AppUser(account.accountId(), null, null,
                 Role.PLATFORM_OPERATOR, null, null, null, null, "Operator platformy");
         };
-        JwtService.IssuedToken token = jwtService.issue(user);
-        return new LoginResponse(token.token(), token.expiresAt(), user);
+        return jwtService.issue(user);
     }
 
     private AppUser employee(AccountRow account) {

@@ -7,8 +7,8 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 @ConfigurationProperties(prefix = "cinerent")
 public record CineRentProperties(Jwt jwt, Notifications notifications) {
 
-    /** HS256 secret (at least 32 bytes) and token lifetime. */
-    public record Jwt(String secret, Duration ttl) {
+    /** HS256 secret (at least 32 bytes), access token and refresh token lifetimes. */
+    public record Jwt(String secret, Duration ttl, Duration refreshTtl) {
     }
 
     public record Notifications(String from) {

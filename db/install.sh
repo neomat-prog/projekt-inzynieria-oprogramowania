@@ -11,6 +11,8 @@
 #   DEMO_DATA             Y to load 09_demo_data.sql     (default Y)
 #   UTPLSQL_DIR           directory of an unpacked utPLSQL release; when set,
 #                         utPLSQL is installed and db/tests are compiled
+#   LOCK_OWNER            Y to lock the schema owner at the end (default Y, ZBD 4.5);
+#                         N when the tests run as CINERENT afterwards (CI)
 # =============================================================================
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -21,6 +23,7 @@ OWNER_PWD="${CINERENT_OWNER_PASSWORD:-Owner_Cinerent_2026}"
 APP_PWD="${CINERENT_APP_PASSWORD:-App_Cinerent_2026}"
 REPORTS_PWD="${CINERENT_REPORTS_PASSWORD:-Reports_Cinerent_2026}"
 DEMO_DATA="${DEMO_DATA:-Y}"
+LOCK_OWNER="${LOCK_OWNER:-Y}"
 
 run_sys() {
   echo ">> $1 (SYS)"
@@ -49,6 +52,17 @@ if [[ -n "${UTPLSQL_DIR:-}" ]]; then
   (cd "${UTPLSQL_DIR}/source" && sqlplus -s -L "sys/${SYS_PASSWORD}@//${DB_CONNECT} as sysdba" \
       @install_headless.sql ut3 ut3 users < /dev/null)
   run_owner tests/_install.sql
+fi
+
+# ZBD 4.5: the owner stays locked day to day; scheduler jobs it owns still run.
+# For maintenance: ALTER USER cinerent ACCOUNT UNLOCK (as SYS), then lock it again.
+if [[ "${LOCK_OWNER}" == "Y" ]]; then
+  echo ">> lock schema owner CINERENT"
+  sqlplus -s -L "sys/${SYS_PASSWORD}@//${DB_CONNECT} as sysdba" <<'SQL'
+WHENEVER SQLERROR EXIT SQL.SQLCODE
+ALTER USER cinerent ACCOUNT LOCK;
+EXIT
+SQL
 fi
 
 echo "CineRent database installed in ${DB_CONNECT}"

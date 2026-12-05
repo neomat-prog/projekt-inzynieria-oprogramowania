@@ -1,7 +1,7 @@
 import { createContext, use } from 'react';
 import type { ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, getToken, post, setToken } from './api';
+import { api, getToken, LOGIN_URL, post, setTokens } from './api';
 import type { AppUser, LoginResponse, Role } from './types';
 
 interface AuthState {
@@ -28,14 +28,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = async (login: string, password: string, companyId?: number) => {
     const response = await post<LoginResponse>('/api/auth/login', { login, password, companyId });
-    setToken(response.token);
+    setTokens(response.token, response.refreshToken);
     queryClient.setQueryData(['me'], response.user);
     return response.user;
   };
 
   const logout = () => {
-    setToken(null);
-    window.location.assign('/login');   // also drops every cached query of the previous user
+    setTokens(null);
+    window.location.assign(LOGIN_URL);   // also drops every cached query of the previous user
   };
 
   const hasRole = (role: Role) => user?.roles.includes(role) ?? false;
