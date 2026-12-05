@@ -8,7 +8,7 @@ name: cinerent
 
 services:
   oracle:
-    image: gvenzl/oracle-free:23-slim-faststart
+    image: gvenzl/oracle-free:23
     environment:
       ORACLE_PASSWORD: ${ORACLE_PASSWORD:-Sys_Cinerent_2026}
       CINERENT_OWNER_PASSWORD: ${CINERENT_OWNER_PASSWORD:-Owner_Cinerent_2026}
@@ -24,7 +24,7 @@ services:
       - oracle-data:/opt/oracle/oradata
     healthcheck:
       # healthy only after the CineRent schema has been installed by the init script
-      test: ["CMD-SHELL", "echo 'SELECT COUNT(*) FROM cinerent.media_format;' | sqlplus -s -L cinerent_app/$${CINERENT_APP_PASSWORD}@//localhost:1521/FREEPDB1 | grep -q '^ *[1-9]'"]
+      test: ["CMD-SHELL", "echo 'SELECT COUNT(*) FROM cinerent.media_format;' | sqlplus -s -L cinerent_app/$${CINERENT_APP_PASSWORD}@//localhost:1521/FREEPDB1 | grep -q '^[[:space:]]*[1-9]'"]
       interval: 15s
       timeout: 10s
       retries: 10
