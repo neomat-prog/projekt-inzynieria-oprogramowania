@@ -397,7 +397,7 @@ CREATE TABLE notification_queue (
   notification_id  NUMBER(12) GENERATED ALWAYS AS IDENTITY,
   company_id       NUMBER(10)          NOT NULL,
   customer_id      NUMBER(10)          NOT NULL,
-  kind             VARCHAR2(20)        NOT NULL,
+  kind             VARCHAR2(30)        NOT NULL,
   recipient        VARCHAR2(120)       NOT NULL,
   subject          VARCHAR2(200 CHAR)  NOT NULL,
   body             VARCHAR2(4000 CHAR) NOT NULL,

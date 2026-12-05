@@ -37,13 +37,15 @@ public class CustomerRepository {
     /** FR-11: search by card number, last name or phone (UC-02, step 1a). */
     public List<CustomerView> search(String query) {
         String q = query.trim();
+        String digits = q.replaceAll("[^0-9+]", "");
+        // no digits -> NULL pattern matches nothing; '' || '%' would be '%' in Oracle and match every phone
         return jdbc.query("SELECT " + COLUMNS + """
              FROM v_customer
             WHERE card_no = UPPER(?)
                OR UPPER(last_name) LIKE UPPER(?) || '%'
-               OR phone_number LIKE ? || '%'
+               OR phone_number LIKE ?
             ORDER BY last_name, first_name
-            FETCH FIRST 20 ROWS ONLY""", CustomerRepository::map, q, q, q.replaceAll("[^0-9+]", ""));
+            FETCH FIRST 20 ROWS ONLY""", CustomerRepository::map, q, q, digits.isEmpty() ? null : digits + "%");
     }
 
     public List<ReservationView> findReservations(long customerId, String status) {
