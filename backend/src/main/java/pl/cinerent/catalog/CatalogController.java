@@ -1,23 +1,37 @@
 package pl.cinerent.catalog;
 
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import pl.cinerent.common.db.DomainException;
 import pl.cinerent.common.db.ErrorCode;
+import pl.cinerent.common.security.CurrentUser;
 
-/** Catalogue for logged-in users; availability in the stores of their company. */
+/**
+ * Catalogue (FR-01 … FR-03). Logged-in users use /api/catalog (availability in the stores of
+ * their company); the public portal of a company uses /api/public/companies/{companyId}, where
+ * the company in the path becomes the VPD context of the request (CompanyContextDataSource).
+ */
 @RestController
-@RequestMapping("/api/catalog")
+@RequestMapping({"/api/catalog", "/api/public/companies/{companyId}"})
 public class CatalogController {
 
     private final CatalogRepository catalog;
 
     public CatalogController(CatalogRepository catalog) {
         this.catalog = catalog;
+    }
+
+    @ModelAttribute
+    void usePublicCompany(@PathVariable(required = false) Long companyId, HttpServletRequest request) {
+        if (companyId != null) {
+            request.setAttribute(CurrentUser.PUBLIC_COMPANY_ATTRIBUTE, companyId);
+        }
     }
 
     @GetMapping("/movies")

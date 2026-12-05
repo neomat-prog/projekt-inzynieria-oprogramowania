@@ -6,26 +6,21 @@ import java.util.Map;
 public class DomainException extends RuntimeException {
 
     private final ErrorCode code;
-    private final Integer oracleCode;
     private final Map<String, Object> data;
 
     public DomainException(ErrorCode code, String detail) {
-        this(code, detail, null, Map.of());
+        this(code, detail, Map.of());
     }
 
-    public DomainException(ErrorCode code, String detail, Integer oracleCode, Map<String, Object> data) {
+    /** @param data details for the frontend, e.g. the companies to choose from */
+    public DomainException(ErrorCode code, String detail, Map<String, Object> data) {
         super(detail);
         this.code = code;
-        this.oracleCode = oracleCode;
-        this.data = data == null ? Map.of() : Map.copyOf(data);
+        this.data = Map.copyOf(data);
     }
 
     public ErrorCode code() {
         return code;
-    }
-
-    public Integer oracleCode() {
-        return oracleCode;
     }
 
     public Map<String, Object> data() {

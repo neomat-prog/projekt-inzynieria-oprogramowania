@@ -77,7 +77,7 @@ class RentalServiceTest {
         CheckInResponse response = service.checkIn("kdr10003", false);
 
         assertThat(response.lateFee()).isEqualByComparingTo("6.00");
-        assertThat(response.copyStatus()).isEqualTo(CopyStatus.AVAILABLE);
+        assertThat(response.item().copy().status()).isEqualTo(CopyStatus.AVAILABLE);
     }
 
     @Test

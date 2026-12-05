@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import {
   Alert, Box, Button, Chip, FormControlLabel, Paper, Radio, RadioGroup, Stack,
   Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography,
@@ -16,14 +16,11 @@ type Payment = PaymentMethod | 'NONE';
 /** UC-02: check-out at the counter, operated with a barcode scanner. */
 export function CheckOutPanel() {
   const queryClient = useQueryClient();
-  const [card, setCard] = useState('');
   const [customer, setCustomer] = useState<CustomerDetails | null>(null);
   const [codes, setCodes] = useState<string[]>([]);
-  const [scan, setScan] = useState('');
   const [payment, setPayment] = useState<Payment>('CASH');
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<CheckOutResponse | null>(null);
-  const scanRef = useRef<HTMLInputElement>(null);
 
   const findCustomer = useMutation({
     mutationFn: (cardNo: string) =>
@@ -31,7 +28,6 @@ export function CheckOutPanel() {
     onSuccess: (data) => {
       setCustomer(data);
       setError(null);
-      setTimeout(() => scanRef.current?.focus(), 0);
     },
     onError: (e) => setError(userMessage(e)),
   });
@@ -58,10 +54,8 @@ export function CheckOutPanel() {
   });
 
   const reset = () => {
-    setCard('');
     setCustomer(null);
     setCodes([]);
-    setScan('');
     setResult(null);
     setError(null);
   };
@@ -111,13 +105,13 @@ export function CheckOutPanel() {
       <Paper variant="outlined" sx={{ p: 2 }}>
         <Typography variant="subtitle2" gutterBottom>1. Karta klienta</Typography>
         <Stack direction="row" spacing={1} component="form"
-          onSubmit={(e) => { e.preventDefault(); if (card.trim()) findCustomer.mutate(card); }}>
+          action={(form: FormData) => findCustomer.mutate(String(form.get('card')))}>
           <TextField
+            name="card"
             label="Numer karty (zeskanuj)"
-            value={card}
-            onChange={(e) => setCard(e.target.value)}
+            required
             autoFocus
-            inputProps={{ 'aria-label': 'Numer karty' }}
+            slotProps={{ htmlInput: { 'aria-label': 'Numer karty' } }}
           />
           <Button type="submit" variant="outlined" disabled={findCustomer.isPending}>Szukaj</Button>
           {customer && <Button onClick={reset}>Zmień klienta</Button>}
@@ -134,18 +128,18 @@ export function CheckOutPanel() {
 
           <Paper variant="outlined" sx={{ p: 2 }}>
             <Typography variant="subtitle2" gutterBottom>2. Egzemplarze</Typography>
+            {/* a form action resets the field after every scan, ready for the next one */}
             <Stack direction="row" spacing={1} component="form"
-              onSubmit={(e) => { e.preventDefault(); setCodes((c) => addCodes(c, scan)); setScan(''); }}>
+              action={(form: FormData) => setCodes((c) => addCodes(c, String(form.get('code'))))}>
               <TextField
+                name="code"
                 label="Kod egzemplarza (zeskanuj)"
-                value={scan}
-                onChange={(e) => setScan(e.target.value)}
-                inputRef={scanRef}
-                inputProps={{ 'aria-label': 'Kod egzemplarza' }}
+                autoFocus
+                slotProps={{ htmlInput: { 'aria-label': 'Kod egzemplarza' } }}
               />
               <Button type="submit" variant="outlined">Dodaj</Button>
             </Stack>
-            <Stack direction="row" spacing={1} sx={{ mt: 1.5 }} flexWrap="wrap" useFlexGap>
+            <Stack direction="row" spacing={1} sx={{ mt: 1.5, flexWrap: 'wrap' }} useFlexGap>
               {codes.map((code) => (
                 <Chip
                   key={code}

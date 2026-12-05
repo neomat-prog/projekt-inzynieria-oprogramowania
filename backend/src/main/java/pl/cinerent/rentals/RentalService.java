@@ -1,7 +1,6 @@
 package pl.cinerent.rentals;
 
 import java.math.BigDecimal;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import org.springframework.stereotype.Service;
@@ -49,11 +48,11 @@ public class RentalService {
     @Transactional
     public CheckInResponse checkIn(String barcode, boolean damaged) {
         AppUser employee = requireEmployee();
-        String code = barcode.trim().toUpperCase(Locale.ROOT);
+        String code = barcode.strip().toUpperCase(Locale.ROOT);
         BigDecimal lateFee = rentals.checkIn(code, employee.storeId(), damaged);
         RentalItem item = rentals.findLastReturn(code)
             .orElseThrow(() -> new DomainException(ErrorCode.NOT_FOUND, "Returned item not found: " + code));
-        return new CheckInResponse(item, lateFee, item.copy().status());
+        return new CheckInResponse(item, lateFee);
     }
 
     @Transactional(readOnly = true)
@@ -64,10 +63,11 @@ public class RentalService {
 
     /** Scanner input: trimmed, upper case, duplicates removed (order kept). */
     static List<String> normalize(List<String> barcodes) {
-        return List.copyOf(new LinkedHashSet<>(barcodes.stream()
-            .map(b -> b.trim().toUpperCase(Locale.ROOT))
+        return barcodes.stream()
+            .map(b -> b.strip().toUpperCase(Locale.ROOT))
             .filter(b -> !b.isEmpty())
-            .toList()));
+            .distinct()
+            .toList();
     }
 
     private static AppUser requireEmployee() {

@@ -18,8 +18,7 @@ public class DataSourceConfig {
     @Bean
     public DataSource dataSource(@Value("${spring.datasource.url}") String url,
                                  @Value("${spring.datasource.username}") String user,
-                                 @Value("${spring.datasource.password}") String password,
-                                 @Value("${cinerent.db.pool-max:20}") int maxPool) throws SQLException {
+                                 @Value("${spring.datasource.password}") String password) throws SQLException {
         PoolDataSource pool = PoolDataSourceFactory.getPoolDataSource();
         pool.setConnectionFactoryClassName("oracle.jdbc.pool.OracleDataSource");
         pool.setConnectionPoolName("cinerent-pool");
@@ -28,7 +27,7 @@ public class DataSourceConfig {
         pool.setPassword(password);
         pool.setInitialPoolSize(2);
         pool.setMinPoolSize(2);
-        pool.setMaxPoolSize(maxPool);
+        pool.setMaxPoolSize(20);
         pool.setValidateConnectionOnBorrow(true);
         return new CompanyContextDataSource(pool);
     }

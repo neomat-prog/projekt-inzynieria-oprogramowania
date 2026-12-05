@@ -13,7 +13,7 @@ export function CustomerCard({ details, onPayLateFees, paying }: Props) {
   const c = details.customer;
   return (
     <Box sx={{ p: 2, border: 1, borderColor: 'divider', borderRadius: 2, bgcolor: 'background.paper' }}>
-      <Stack direction="row" spacing={2} alignItems="baseline" flexWrap="wrap">
+      <Stack direction="row" spacing={2} sx={{ alignItems: 'baseline', flexWrap: 'wrap' }}>
         <Typography variant="h6">{c.firstName} {c.lastName}</Typography>
         <Typography variant="body2" color="text.secondary">karta {c.cardNo}</Typography>
         <Typography variant="body2" color="text.secondary">{c.age} lat</Typography>

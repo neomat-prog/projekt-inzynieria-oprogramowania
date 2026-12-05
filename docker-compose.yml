@@ -45,8 +45,12 @@ services:
       JWT_SECRET: ${JWT_SECRET:-cinerent-local-development-secret-2026!}
       MAIL_HOST: mailpit
       MAIL_PORT: 1025
-      CORS_ORIGINS: http://localhost:8081,http://localhost:5173
       TZ: Europe/Warsaw
+      # IP 6.6: heap 1 GB (overrides MaxRAMPercentage of the Dockerfile)
+      JAVA_TOOL_OPTIONS: -Xmx1g
+    # IP 6.6: 2 vCPU; memory = 1 GB heap + metaspace, threads and buffers
+    cpus: 2
+    mem_limit: 1536m
     ports:
       - "8080:8080"
     depends_on:

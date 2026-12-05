@@ -1,6 +1,7 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, use } from 'react';
 import type { ReactNode } from 'react';
-import { api, getToken, post, setToken, setUnauthorizedHandler } from './api';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { api, getToken, LOGIN_URL, post, setTokens } from './api';
 import type { AppUser, LoginResponse, Role } from './types';
 
 interface AuthState {
@@ -13,55 +14,39 @@ interface AuthState {
 
 const AuthContext = createContext<AuthState | null>(null);
 
-/** Higher employee roles include the lower ones (as in the backend). */
-const INCLUDED: Record<Role, Role[]> = {
-  COMPANY_ADMIN: ['COMPANY_ADMIN', 'STORE_MANAGER', 'CLERK'],
-  STORE_MANAGER: ['STORE_MANAGER', 'CLERK'],
-  CLERK: ['CLERK'],
-  CUSTOMER: ['CUSTOMER'],
-  PLATFORM_OPERATOR: ['PLATFORM_OPERATOR'],
-};
-
+/** The user comes from the login response, or from /api/auth/me for a token kept in localStorage. */
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<AppUser | null>(null);
-  const [loading, setLoading] = useState<boolean>(() => getToken() !== null);
+  const queryClient = useQueryClient();
+  const me = useQuery({
+    queryKey: ['me'],
+    queryFn: () => api<AppUser>('/api/auth/me'),
+    enabled: getToken() !== null,
+    staleTime: Infinity,
+    retry: false,
+  });
+  const user = me.data ?? null;
 
-  const logout = useCallback(() => {
-    setToken(null);
-    setUser(null);
-  }, []);
-
-  useEffect(() => {
-    setUnauthorizedHandler(logout);
-    if (!getToken()) return;
-    api<AppUser>('/api/auth/me')
-      .then(setUser)
-      .catch(() => logout())
-      .finally(() => setLoading(false));
-  }, [logout]);
-
-  const login = useCallback(async (loginName: string, password: string, companyId?: number) => {
-    const response = await post<LoginResponse>('/api/auth/login', { login: loginName, password, companyId });
-    setToken(response.token);
-    setUser(response.user);
+  const login = async (login: string, password: string, companyId?: number) => {
+    const response = await post<LoginResponse>('/api/auth/login', { login, password, companyId });
+    setTokens(response.token, response.refreshToken);
+    queryClient.setQueryData(['me'], response.user);
     return response.user;
-  }, []);
+  };
 
-  const value = useMemo<AuthState>(() => ({
-    user,
-    loading,
-    login,
-    logout,
-    hasRole: (role: Role) => (user ? INCLUDED[user.role].includes(role) : false),
-  }), [user, loading, login, logout]);
+  const logout = () => {
+    setTokens(null);
+    window.location.assign(LOGIN_URL);   // also drops every cached query of the previous user
+  };
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  const hasRole = (role: Role) => user?.roles.includes(role) ?? false;
+
+  return <AuthContext value={{ user, loading: me.isLoading, login, logout, hasRole }}>{children}</AuthContext>;
 }
 
 export function useAuth(): AuthState {
-  const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error('useAuth outside AuthProvider');
-  return ctx;
+  const auth = use(AuthContext);
+  if (!auth) throw new Error('useAuth outside AuthProvider');
+  return auth;
 }
 
 /** Start page of a user after login. */

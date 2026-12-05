@@ -1,7 +1,6 @@
 package pl.cinerent.common.db;
 
 import java.util.Arrays;
-import java.util.Optional;
 import org.springframework.http.HttpStatus;
 
 /**
@@ -31,7 +30,7 @@ public enum ErrorCode {
 
     ROW_LOCKED(0, HttpStatus.CONFLICT),
     DUPLICATE(0, HttpStatus.CONFLICT),
-    CONSTRAINT_VIOLATION(0, HttpStatus.UNPROCESSABLE_ENTITY),
+    CONSTRAINT_VIOLATION(0, HttpStatus.UNPROCESSABLE_CONTENT),
     VALIDATION(0, HttpStatus.BAD_REQUEST),
     INVALID_CREDENTIALS(0, HttpStatus.UNAUTHORIZED),
     ACCOUNT_LOCKED(0, HttpStatus.LOCKED),
@@ -49,15 +48,12 @@ public enum ErrorCode {
         this.status = status;
     }
 
-    public int oracleCode() {
-        return oracleCode;
-    }
-
     public HttpStatus status() {
         return status;
     }
 
-    public static Optional<ErrorCode> ofOracleCode(int code) {
-        return Arrays.stream(values()).filter(e -> e.oracleCode != 0 && e.oracleCode == code).findFirst();
+    /** Code of an ORA-20xxx error; BUSINESS_RULE for codes without a name. */
+    static ErrorCode ofOracleCode(int code) {
+        return Arrays.stream(values()).filter(e -> e.oracleCode == code).findFirst().orElse(BUSINESS_RULE);
     }
 }

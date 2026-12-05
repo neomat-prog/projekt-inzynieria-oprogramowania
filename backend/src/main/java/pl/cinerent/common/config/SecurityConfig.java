@@ -10,15 +10,17 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
-import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+import org.springframework.security.oauth2.jwt.JwtClaimValidator;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
+import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
@@ -26,14 +28,16 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
-import pl.cinerent.common.security.AppUser;
+import pl.cinerent.common.security.AppUser.Role;
+import pl.cinerent.common.security.JwtService;
 
 /**
  * Stateless security: JWT (HS256) issued by /api/auth/login, roles in the "roles" claim,
- * BCrypt password hashes (IP report, NFR-09, FR-16).
+ * BCrypt password hashes (IP report, NFR-09, FR-16). A short-lived access token is renewed
+ * with a refresh token at /api/auth/refresh. CORS admits the frontend on GitHub Pages;
+ * in development Vite proxies /api and in Docker NGINX serves both from one origin.
  */
 @Configuration
-@EnableMethodSecurity
 public class SecurityConfig {
 
     @Bean
@@ -42,13 +46,13 @@ public class SecurityConfig {
             .cors(Customizer.withDefaults())
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/refresh").permitAll()
                 .requestMatchers("/api/public/**").permitAll()
                 .requestMatchers("/actuator/health/**", "/actuator/info").permitAll()
                 .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
-                .requestMatchers("/api/platform/**").hasRole(AppUser.OPERATOR)
+                .requestMatchers("/api/platform/**").hasRole(Role.PLATFORM_OPERATOR.name())
                 .requestMatchers("/api/rentals/**", "/api/returns/**", "/api/overdue/**",
-                                 "/api/customers/**", "/api/payments/**").hasRole("CLERK")
+                                 "/api/customers/**", "/api/payments/**").hasRole(Role.CLERK.name())
                 .anyRequest().authenticated())
             .oauth2ResourceServer(o -> o.jwt(j -> j.jwtAuthenticationConverter(jwtAuthenticationConverter())));
         return http.build();
@@ -63,9 +67,18 @@ public class SecurityConfig {
         return new SecretKeySpec(secret, "HmacSHA256");
     }
 
+    /** Accepts access tokens only: a refresh token is good for /api/auth/refresh and nothing else. */
     @Bean
     public JwtDecoder jwtDecoder(SecretKey jwtKey) {
-        return NimbusJwtDecoder.withSecretKey(jwtKey).macAlgorithm(MacAlgorithm.HS256).build();
+        return decoder(jwtKey, JwtService.ACCESS);
+    }
+
+    /** Decoder of HS256 tokens of one type ("typ" claim: access or refresh). */
+    public static JwtDecoder decoder(SecretKey jwtKey, String type) {
+        NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(jwtKey).macAlgorithm(MacAlgorithm.HS256).build();
+        decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(
+            JwtValidators.createDefault(), new JwtClaimValidator<String>("typ", type::equals)));
+        return decoder;
     }
 
     @Bean
@@ -78,25 +91,25 @@ public class SecurityConfig {
         return new BCryptPasswordEncoder();
     }
 
-    private JwtAuthenticationConverter jwtAuthenticationConverter() {
-        JwtGrantedAuthoritiesConverter authorities = new JwtGrantedAuthoritiesConverter();
-        authorities.setAuthoritiesClaimName("roles");
-        authorities.setAuthorityPrefix("ROLE_");
-        JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
-        converter.setJwtGrantedAuthoritiesConverter(authorities);
-        return converter;
-    }
-
-    /** The Vite dev server; in Docker the frontend and API share one origin through NGINX. */
+    /** The frontend on GitHub Pages calls the API from another origin (bearer token, no cookies). */
     @Bean
     public CorsConfigurationSource corsConfigurationSource(
-            @Value("${cinerent.cors.allowed-origins:http://localhost:5173}") List<String> origins) {
+            @Value("${cinerent.cors.allowed-origins}") List<String> origins) {
         CorsConfiguration cors = new CorsConfiguration();
         cors.setAllowedOrigins(origins);
-        cors.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
+        cors.setAllowedMethods(List.of("GET", "POST"));
         cors.setAllowedHeaders(List.of("Authorization", "Content-Type"));
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/api/**", cors);
         return source;
+    }
+
+    private static JwtAuthenticationConverter jwtAuthenticationConverter() {
+        var authorities = new JwtGrantedAuthoritiesConverter();
+        authorities.setAuthoritiesClaimName("roles");
+        authorities.setAuthorityPrefix("ROLE_");
+        var converter = new JwtAuthenticationConverter();
+        converter.setJwtGrantedAuthoritiesConverter(authorities);
+        return converter;
     }
 }

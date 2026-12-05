@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import {
-  Alert, Card, CardActionArea, CardContent, Chip, FormControlLabel, Grid2 as Grid, MenuItem, Stack,
+  Alert, Card, CardActionArea, CardContent, Chip, FormControlLabel, Grid, MenuItem, Stack,
   Switch, TextField, Typography,
 } from '@mui/material';
 import { useQuery } from '@tanstack/react-query';
-import { useParams } from 'react-router-dom';
+import { useParams } from 'react-router';
 import { api } from '../shared/api';
 import { userMessage } from '../shared/errors';
 import type { Genre, MovieSummary, Store } from '../shared/types';
@@ -51,7 +51,7 @@ export function CatalogPage() {
   return (
     <Stack spacing={2}>
       <Typography variant="h5">Katalog filmów</Typography>
-      <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} alignItems={{ md: 'center' }}>
+      <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} sx={{ alignItems: { md: 'center' } }}>
         <TextField label="Tytuł, reżyser lub aktor" value={q} onChange={(e) => setQ(e.target.value)}
           sx={{ minWidth: 280 }} />
         <TextField select label="Gatunek" value={genreId} onChange={(e) => setGenreId(e.target.value)}
@@ -87,7 +87,7 @@ export function CatalogPage() {
                     {m.releaseYear} · {m.runtimeMin} min · od {m.ageRating} lat
                   </Typography>
                   {m.directors && <Typography variant="body2">reż. {m.directors}</Typography>}
-                  <Stack direction="row" spacing={1} sx={{ mt: 1 }} flexWrap="wrap" useFlexGap>
+                  <Stack direction="row" spacing={1} sx={{ mt: 1, flexWrap: 'wrap' }} useFlexGap>
                     {m.newRelease && <Chip size="small" color="secondary" label="Nowość" />}
                     <Chip size="small" color={m.availableCopies > 0 ? 'success' : 'default'}
                       label={m.availableCopies > 0 ? `Dostępne: ${m.availableCopies}` : 'Brak wolnych'} />

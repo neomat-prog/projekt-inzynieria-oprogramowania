@@ -1,57 +1,66 @@
 import { ApiError } from './errors';
-import type { ApiErrorBody } from './types';
+import type { ApiErrorBody, LoginResponse } from './types';
 
 const TOKEN_KEY = 'cinerent.token';
+const REFRESH_KEY = 'cinerent.refresh';
 
-export function getToken(): string | null {
-  try {
-    return window.localStorage.getItem(TOKEN_KEY);
-  } catch {
-    return null;
+/** Backend address; empty when NGINX or the Vite proxy serves /api from the same origin. */
+const API_URL: string = import.meta.env.VITE_API_URL ?? '';
+
+export const LOGIN_URL = `${import.meta.env.BASE_URL}login`;
+
+export const getToken = (): string | null => localStorage.getItem(TOKEN_KEY);
+
+/** Access token (15 min) and refresh token (NFR-09); null logs out. */
+export function setTokens(token: string | null, refreshToken?: string): void {
+  if (!token) {
+    localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(REFRESH_KEY);
+    return;
   }
+  localStorage.setItem(TOKEN_KEY, token);
+  if (refreshToken) localStorage.setItem(REFRESH_KEY, refreshToken);
 }
 
-export function setToken(token: string | null): void {
-  try {
-    if (token) window.localStorage.setItem(TOKEN_KEY, token);
-    else window.localStorage.removeItem(TOKEN_KEY);
-  } catch {
-    // private mode: the token lives only in memory of the AuthProvider
-  }
+/** New access token for the stored refresh token; false when it is missing or expired. */
+async function refresh(): Promise<boolean> {
+  const refreshToken = localStorage.getItem(REFRESH_KEY);
+  if (!refreshToken) return false;
+  // no Authorization header: an expired access token would make Spring reject the request
+  const response = await fetch(`${API_URL}/api/auth/refresh`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ refreshToken }),
+  }).catch(() => null);
+  if (!response?.ok) return false;
+  setTokens(((await response.json()) as LoginResponse).token);
+  return true;
 }
 
-/** Called on 401 so that the application can return to the login screen. */
-let onUnauthorized: () => void = () => {};
-export function setUnauthorizedHandler(handler: () => void): void {
-  onUnauthorized = handler;
-}
+/** Error code when the response has no API error body (e.g. 401 from Spring Security). */
+const codeOf = (status: number) =>
+  status === 401 ? 'INVALID_CREDENTIALS' : status === 403 ? 'FORBIDDEN' : 'DATABASE_ERROR';
 
-export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
+export async function api<T>(path: string, init: RequestInit = {}, retried = false): Promise<T> {
   const headers = new Headers(init.headers);
-  if (init.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
+  if (init.body) headers.set('Content-Type', 'application/json');
   const token = getToken();
   if (token) headers.set('Authorization', `Bearer ${token}`);
 
-  let response: Response;
-  try {
-    response = await fetch(path, { ...init, headers });
-  } catch {
-    throw new ApiError(0, { code: 'NETWORK', oracleCode: null, detail: '', data: {}, timestamp: '' });
+  const response = await fetch(`${API_URL}${path}`, { ...init, headers }).catch(() => {
+    throw new ApiError(0, { code: 'NETWORK', detail: '', data: {} });
+  });
+  if (response.status === 401 && token) {
+    // expired access token: renew it once, otherwise back to the login screen with a clean state
+    if (!retried && (await refresh())) return api<T>(path, init, true);
+    setTokens(null);
+    window.location.assign(LOGIN_URL);
   }
-
-  if (response.status === 401 && token) onUnauthorized();
   if (!response.ok) {
-    let body: ApiErrorBody;
-    try {
-      body = (await response.json()) as ApiErrorBody;
-    } catch {
-      body = { code: response.status === 403 ? 'FORBIDDEN' : 'DATABASE_ERROR',
-        oracleCode: null, detail: response.statusText, data: {}, timestamp: '' };
-    }
-    if (!body.code) body.code = response.status === 401 ? 'INVALID_CREDENTIALS' : 'DATABASE_ERROR';
-    throw new ApiError(response.status, body);
+    const body = (await response.json().catch(() => null)) as ApiErrorBody | null;
+    throw new ApiError(response.status,
+      body?.code ? body : { code: codeOf(response.status), detail: response.statusText, data: {} });
   }
-  if (response.status === 204) return undefined as T;
   return (await response.json()) as T;
 }
 

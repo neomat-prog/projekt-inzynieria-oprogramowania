@@ -12,19 +12,15 @@ import type { CheckInResponse, PaymentMethod } from '../shared/types';
 /** UC-03: return in any store of the company, late fee by RB-05. */
 export function CheckInPanel() {
   const queryClient = useQueryClient();
-  const [code, setCode] = useState('');
-  const [damaged, setDamaged] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [returns, setReturns] = useState<CheckInResponse[]>([]);
   const [paid, setPaid] = useState<number[]>([]);
 
   const checkIn = useMutation({
-    mutationFn: (barcode: string) => post<CheckInResponse>('/api/returns', { barcode, damaged }),
+    mutationFn: (request: { barcode: string; damaged: boolean }) => post<CheckInResponse>('/api/returns', request),
     onSuccess: (data) => {
       setReturns((r) => [data, ...r]);
       setError(null);
-      setCode('');
-      setDamaged(false);
       queryClient.invalidateQueries({ queryKey: ['overdue'] });
     },
     onError: (e) => setError(userMessage(e)),
@@ -41,19 +37,14 @@ export function CheckInPanel() {
     <Stack spacing={2}>
       {error && <Alert severity="error" onClose={() => setError(null)}>{error}</Alert>}
       <Paper variant="outlined" sx={{ p: 2 }}>
-        <Stack direction="row" spacing={2} alignItems="center" component="form" flexWrap="wrap"
-          onSubmit={(e) => { e.preventDefault(); if (code.trim()) checkIn.mutate(code.trim().toUpperCase()); }}>
-          <TextField
-            label="Kod zwracanego egzemplarza"
-            value={code}
-            onChange={(e) => setCode(e.target.value)}
-            autoFocus
-            inputProps={{ 'aria-label': 'Kod zwracanego egzemplarza' }}
-          />
-          <FormControlLabel
-            control={<Checkbox checked={damaged} onChange={(e) => setDamaged(e.target.checked)} />}
-            label="Nośnik uszkodzony"
-          />
+        {/* the form action resets the code and the checkbox for the next return */}
+        <Stack direction="row" spacing={2} sx={{ alignItems: 'center', flexWrap: 'wrap' }} component="form"
+          action={(form: FormData) => checkIn.mutate({
+            barcode: String(form.get('code')).trim().toUpperCase(),
+            damaged: form.get('damaged') === 'on',
+          })}>
+          <TextField name="code" label="Kod zwracanego egzemplarza" required autoFocus />
+          <FormControlLabel control={<Checkbox name="damaged" />} label="Nośnik uszkodzony" />
           <Button type="submit" variant="contained" disabled={checkIn.isPending}>Przyjmij zwrot</Button>
         </Stack>
       </Paper>
@@ -81,7 +72,7 @@ export function CheckInPanel() {
                   <TableCell align="right">
                     {formatMoney(r.lateFee)}
                     {r.lateFee > 0 && !paid.includes(r.item.customerId) && (
-                      <Stack direction="row" spacing={0.5} justifyContent="flex-end">
+                      <Stack direction="row" spacing={0.5} sx={{ justifyContent: 'flex-end' }}>
                         <Button size="small" onClick={() => payLateFee.mutate({ customerId: r.item.customerId, method: 'CASH' })}>Gotówka</Button>
                         <Button size="small" onClick={() => payLateFee.mutate({ customerId: r.item.customerId, method: 'CARD' })}>Karta</Button>
                       </Stack>
@@ -89,9 +80,9 @@ export function CheckInPanel() {
                     {paid.includes(r.item.customerId) && <Typography variant="caption" color="success.main">opłacono</Typography>}
                   </TableCell>
                   <TableCell>
-                    {r.copyStatus === 'RESERVED'
+                    {r.item.copy.status === 'RESERVED'
                       ? <b>Odłóż na półkę rezerwacji</b>
-                      : COPY_STATUS[r.copyStatus]}
+                      : COPY_STATUS[r.item.copy.status]}
                   </TableCell>
                 </TableRow>
               ))}

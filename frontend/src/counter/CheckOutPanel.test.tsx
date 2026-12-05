@@ -34,7 +34,7 @@ describe('CheckOutPanel (UC-02)', () => {
   it('shows the Polish message when the database rejects the check-out (limit, ORA-20011)', async () => {
     fetchMock.mockImplementation((url: string) => {
       if (url.startsWith('/api/customers/by-card/')) return json(200, anna);
-      return json(409, { code: 'LIMIT_EXCEEDED', oracleCode: 20011, detail: 'Rental limit exceeded (5)', data: {}, timestamp: '' });
+      return json(409, { code: 'LIMIT_EXCEEDED', detail: 'Rental limit exceeded (5)', data: {} });
     });
     const user = userEvent.setup();
     renderPanel();

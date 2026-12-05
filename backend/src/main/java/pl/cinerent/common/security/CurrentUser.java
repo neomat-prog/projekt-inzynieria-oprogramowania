@@ -2,7 +2,6 @@ package pl.cinerent.common.security;
 
 import java.util.Optional;
 import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
-import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.web.context.request.RequestAttributes;
@@ -18,11 +17,9 @@ public final class CurrentUser {
     }
 
     public static Optional<AppUser> get() {
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        if (auth instanceof JwtAuthenticationToken token) {
-            return Optional.of(AppUser.fromJwt(token.getToken()));
-        }
-        return Optional.empty();
+        return SecurityContextHolder.getContext().getAuthentication() instanceof JwtAuthenticationToken token
+            ? Optional.of(AppUser.fromJwt(token.getToken()))
+            : Optional.empty();
     }
 
     public static AppUser require() {
@@ -34,20 +31,9 @@ public final class CurrentUser {
         return get().map(AppUser::companyId).orElseGet(CurrentUser::publicCompanyId);
     }
 
-    public static Long companyId() {
-        Long id = companyIdOrNull();
-        if (id == null) {
-            throw new AuthenticationCredentialsNotFoundException("No company in the request");
-        }
-        return id;
-    }
-
     private static Long publicCompanyId() {
-        RequestAttributes attributes = RequestContextHolder.getRequestAttributes();
-        if (attributes == null) {
-            return null;
-        }
-        Object value = attributes.getAttribute(PUBLIC_COMPANY_ATTRIBUTE, RequestAttributes.SCOPE_REQUEST);
-        return value instanceof Long id ? id : null;
+        return RequestContextHolder.getRequestAttributes() instanceof RequestAttributes attributes
+                && attributes.getAttribute(PUBLIC_COMPANY_ATTRIBUTE, RequestAttributes.SCOPE_REQUEST) instanceof Long id
+            ? id : null;
     }
 }

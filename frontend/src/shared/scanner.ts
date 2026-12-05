@@ -10,10 +10,4 @@ export function parseCodes(input: string): string[] {
 }
 
 /** Adds codes to the list without duplicates, keeping the scan order. */
-export function addCodes(list: string[], input: string): string[] {
-  const result = [...list];
-  for (const code of parseCodes(input)) {
-    if (!result.includes(code)) result.push(code);
-  }
-  return result;
-}
+export const addCodes = (list: string[], input: string): string[] => [...new Set([...list, ...parseCodes(input)])];
