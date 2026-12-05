@@ -6,3 +6,4 @@ frontend/dist/
 .idea/
 .vscode/
 *.tsbuildinfo
+.DS_Store
