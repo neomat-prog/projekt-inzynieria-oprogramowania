@@ -66,7 +66,7 @@ class CatalogIT extends IntegrationTest {
             new OracleArray("CINERENT.T_BARCODES", new String[] {"KDR10004"}));
         assertThat(availableInCentrum(shrek)).as("cached until the event arrives").isEqualTo(1);
 
-        events.publish(Topics.RENTAL, clerk.storeId() + ":" + shrek, DomainEvent.of(EventTypes.COPY_RENTED_OUT,
+        events.publish(Topics.RENTAL, clerk.storeId() + ":" + shrek, DomainEvent.of(EventTypes.RENTAL_CHECKED_OUT,
             clerk.companyId(), Map.of("barcode", "KDR10004", "movieId", shrek, "storeId", clerk.storeId())));
 
         await().atMost(Duration.ofSeconds(30)).untilAsserted(() -> {

@@ -66,6 +66,8 @@ services:
 
   kafka:
     image: apache/kafka:4.1.0          # KRaft, no ZooKeeper
+    # the named volume for the event log is created owned by root
+    user: "0:0"
     environment:
       KAFKA_NODE_ID: 1
       KAFKA_PROCESS_ROLES: broker,controller
@@ -78,6 +80,7 @@ services:
       KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
       KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
       KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
       KAFKA_HEAP_OPTS: -Xmx1g -Xms512m
     volumes:
       - kafka-data:/var/lib/kafka/data
@@ -225,6 +228,8 @@ services:
       args:
         MODULE: gateway
     environment:
+      JWT_SECRET: ${JWT_SECRET:-cinerent-local-development-secret-2026!}
+      CINERENT_CORS_ALLOWED_ORIGINS: ${CINERENT_CORS_ALLOWED_ORIGINS:-https://neomat-prog.github.io}
       TZ: Europe/Warsaw
       JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=50
     ports:

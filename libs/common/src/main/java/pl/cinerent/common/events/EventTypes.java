@@ -9,8 +9,10 @@ public final class EventTypes {
     public static final String RESERVATION_CREATED = "ReservationCreated";
     public static final String RESERVATION_CANCELLED = "ReservationCancelled";
     public static final String RESERVATION_READY = "ReservationReady";
-    public static final String COPY_RENTED_OUT = "CopyRentedOut";
+    /** One event per copy given out, so each copy keeps the order of its own events. */
+    public static final String RENTAL_CHECKED_OUT = "RentalCheckedOut";
     public static final String COPY_RETURNED = "CopyReturned";
+    public static final String LATE_FEE_CHARGED = "LateFeeCharged";
     public static final String PAYMENT_REGISTERED = "PaymentRegistered";
 
     private EventTypes() {

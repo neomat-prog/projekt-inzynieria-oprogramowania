@@ -58,7 +58,7 @@ po trzech próbach, trafia do tematu z przyrostkiem `.dlq`.
 | `account.events` | auth-service | LoginFailed | audit-service |
 | `customer.events` | customer-service | CustomerBlocked, CustomerUnblocked | reservation-service (anuluje rezerwacje), audit-service |
 | `reservation.events` | reservation-service, rental-service | ReservationCreated, ReservationCancelled, ReservationReady | notification-service, catalog-service, audit-service |
-| `rental.events` | rental-service | CopyRentedOut, CopyReturned | notification-service, catalog-service, audit-service |
+| `rental.events` | rental-service | RentalCheckedOut, CopyReturned, LateFeeCharged | notification-service, catalog-service, audit-service |
 | `payment.events` | payment-service | PaymentRegistered | notification-service, audit-service |
 | `audit.events` | audit-service | kopia wszystkich powyższych, 2 lata | odczyt przy kontroli |
 

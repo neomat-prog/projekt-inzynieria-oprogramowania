@@ -13,12 +13,16 @@
 
   <artifactId>api-gateway</artifactId>
   <name>CineRent API gateway</name>
-  <description>The only entry from the internet: routing to the services, CORS, correlation id</description>
+  <description>The only entry from the internet: token check, routing to the services, CORS, correlation id</description>
 
   <dependencies>
     <dependency>
       <groupId>org.springframework.cloud</groupId>
       <artifactId>spring-cloud-starter-gateway-server-webflux</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.nimbusds</groupId>
+      <artifactId>nimbus-jose-jwt</artifactId>
     </dependency>
     <dependency>
       <groupId>org.springframework.boot</groupId>

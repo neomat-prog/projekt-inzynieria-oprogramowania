@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.beans.factory.annotation.Value;
 
-/** DEP-07 and DEP-12: the frontend on GitHub Pages passes the CORS preflight, other origins do not. */
+/** DEP-07 and DEP-12: CORS answered by the gateway, also on a request it rejects. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class GatewayCorsTest {
 
@@ -24,6 +24,21 @@ class GatewayCorsTest {
         HttpResponse<Void> response = preflight("https://neomat-prog.github.io");
 
         assertThat(response.statusCode()).isEqualTo(200);
+        assertThat(response.headers().allValues("Access-Control-Allow-Origin"))
+            .containsExactly("https://neomat-prog.github.io");
+    }
+
+    @Test
+    void requestWithoutTokenIsRejectedWithCorsHeader() throws Exception {
+        HttpRequest request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/rentals"))
+            .POST(HttpRequest.BodyPublishers.ofString("{}"))
+            .header("Origin", "https://neomat-prog.github.io")
+            .header("Content-Type", "application/json")
+            .build();
+
+        HttpResponse<Void> response = http.send(request, HttpResponse.BodyHandlers.discarding());
+
+        assertThat(response.statusCode()).isEqualTo(401);
         assertThat(response.headers().allValues("Access-Control-Allow-Origin"))
             .containsExactly("https://neomat-prog.github.io");
     }

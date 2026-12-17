@@ -45,6 +45,11 @@ spring:
               predicates:
                 - Path=/api/platform/**
 
+cinerent:
+  jwt:
+    # the same secret as in the services (JWT_SECRET)
+    secret: ${JWT_SECRET:cinerent-local-development-secret-2026!}
+
 server:
   port: ${SERVER_PORT:8080}
   shutdown: graceful

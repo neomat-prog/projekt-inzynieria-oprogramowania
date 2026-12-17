@@ -25,14 +25,21 @@ public class RentalEventPublisher {
 
     public void copyRentedOut(RentalItem item, long storeId, long companyId) {
         events.publish(Topics.RENTAL, key(storeId, item),
-            DomainEvent.of(EventTypes.COPY_RENTED_OUT, companyId, data(item, storeId)));
+            DomainEvent.of(EventTypes.RENTAL_CHECKED_OUT, companyId, data(item, storeId)));
     }
 
-    /** A returned copy that went to the first person in the queue also means ReservationReady (FR-18). */
+    /**
+     * A return after the due date also means LateFeeCharged; a returned copy that went to the first
+     * person in the queue also means ReservationReady (FR-18).
+     */
     public void copyReturned(RentalItem item, long storeId, long companyId) {
         Map<String, Object> data = data(item, storeId);
         data.put("lateFee", item.lateFee());
         events.publish(Topics.RENTAL, key(storeId, item), DomainEvent.of(EventTypes.COPY_RETURNED, companyId, data));
+        if (item.lateFee().signum() > 0) {
+            events.publish(Topics.RENTAL, key(storeId, item),
+                DomainEvent.of(EventTypes.LATE_FEE_CHARGED, companyId, data));
+        }
         if (item.copy().status() == CopyStatus.RESERVED) {
             events.publish(Topics.RESERVATION, key(storeId, item),
                 DomainEvent.of(EventTypes.RESERVATION_READY, companyId, data(item, storeId)));
