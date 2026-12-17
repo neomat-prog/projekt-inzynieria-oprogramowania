@@ -277,7 +277,7 @@ services:
       - prometheus
     deploy:
       resources:
-        limits: { cpus: "0.25", memory: 256M }
+        limits: { cpus: "0.25", memory: 512M }
 
 volumes:
   oracle-data:
