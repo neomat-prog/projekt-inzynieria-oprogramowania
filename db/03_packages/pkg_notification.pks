@@ -14,7 +14,7 @@ CREATE OR REPLACE PACKAGE pkg_notification AS
   -- scheduler job: reminder one day before the due date and notice of overdue items
   PROCEDURE queue_due_reminders;
 
-  -- used by the backend sender
+  -- used by notification-service
   FUNCTION next_batch (p_limit IN NUMBER DEFAULT 50) RETURN SYS_REFCURSOR;
   PROCEDURE mark_sent (p_notification_id IN NUMBER);
 END pkg_notification;

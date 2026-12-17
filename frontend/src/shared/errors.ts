@@ -2,7 +2,7 @@ import type { ApiErrorBody } from './types';
 
 /**
  * Polish messages for error codes of the API. The database returns a code
- * (RAISE_APPLICATION_ERROR -200xx), the backend maps it to a name, and the
+ * (RAISE_APPLICATION_ERROR -200xx), the service maps it to a name, and the
  * user sees the message below (IP report, section 7.3).
  */
 const MESSAGES: Record<string, string> = {

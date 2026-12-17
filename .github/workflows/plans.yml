@@ -1,0 +1,47 @@
+# Execution plans for the ZBD report 2 (section 9). Run from the Actions tab
+# ("Run workflow") or by pushing a change to db/plans/. The plans are printed in
+# the log of the step "Execution plans" and saved as the artifact "plans".
+name: plans
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'db/plans/**'
+      - '.github/workflows/plans.yml'
+
+jobs:
+  plans:
+    runs-on: ubuntu-latest
+    services:
+      oracle:
+        image: gvenzl/oracle-free:23-faststart
+        env:
+          ORACLE_PASSWORD: Sys_Cinerent_2026
+        ports:
+          - 1521:1521
+        options: >-
+          --health-cmd healthcheck.sh --health-interval 10s --health-timeout 5s --health-retries 30
+    env:
+      SYS_PASSWORD: Sys_Cinerent_2026
+      DB_CONNECT: localhost:1521/FREEPDB1
+      LOCK_OWNER: N   # plans.sql runs as CINERENT
+    steps:
+      - uses: actions/checkout@v4
+      - name: Oracle Instant Client (SQL*Plus)
+        run: |
+          sudo apt-get update && sudo apt-get install -y libaio1t64 unzip
+          sudo ln -sf /usr/lib/x86_64-linux-gnu/libaio.so.1t64 /usr/lib/x86_64-linux-gnu/libaio.so.1
+          curl -sSLo ic.zip https://download.oracle.com/otn_software/linux/instantclient/instantclient-basiclite-linuxx64.zip
+          curl -sSLo sp.zip https://download.oracle.com/otn_software/linux/instantclient/instantclient-sqlplus-linuxx64.zip
+          unzip -qo ic.zip -d /opt/oracle && unzip -qo sp.zip -d /opt/oracle
+          echo "$(ls -d /opt/oracle/instantclient_*)" >> "$GITHUB_PATH"
+          echo "LD_LIBRARY_PATH=$(ls -d /opt/oracle/instantclient_*)" >> "$GITHUB_ENV"
+      - name: Install schema, packages and demo data
+        run: db/install.sh
+      - name: Execution plans
+        run: sqlplus -s -L "cinerent/Owner_Cinerent_2026@//${DB_CONNECT}" @db/plans/plans.sql | tee plans.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plans
+          path: plans.txt

@@ -1,0 +1,54 @@
+digraph G {
+  graph [rankdir=TB, fontname="DejaVu Sans", fontsize=16, nodesep=0.22, ranksep=0.5, compound=true, dpi=220, pad=0.15];
+  node [fontname="DejaVu Sans", fontsize=12, shape=box, style="rounded,filled", penwidth=1.2, fillcolor="#B5FFFF", color="#2E7A9A"];
+  edge [fontname="DejaVu Sans", fontsize=10, color="#555555", arrowsize=0.7];
+
+  subgraph cluster_ui { label="Część kliencka (przeglądarka, React)"; style="rounded,filled"; fillcolor="#FBF3E4"; color="#B59A6A";
+    node [fillcolor="#F9E9CF", color="#8A6A3A"];
+    {rank=same; ui1 [label="Portal klienta"]; ui2 [label="Panel ladowy"]; ui3 [label="Panel administracyjny"]; ui4 [label="Panel operatora"];}
+    ui1 -> ui2 -> ui3 -> ui4 [style=invis]; }
+
+  gw [label="api-gateway: TLS, routing do serwisów (REST), weryfikacja JWT, limit zapytań", fillcolor="#D6ECFF"];
+
+  subgraph cluster_svc { label="Mikroserwisy domenowe: każdy ma własny kontener, obraz i potok CI"; style="rounded,filled"; fillcolor="#E8F4FC"; color="#4A8DB7";
+    {rank=same;
+    auth [label="auth-service\nkonta,\nlogowanie, JWT"];
+    cust [label="customer-\nservice\nklienci, zgody"];
+    cat [label="catalog-service\nfilmy, gatunki,\ntwórcy"];
+    resv [label="reservation-\nservice\nrezerwacje,\nkolejka"];
+    rent [label="rental-service\negzemplarze,\nwydania, zwroty,\ncennik"];
+    pay [label="payment-\nservice\npłatności,\nraporty"];
+    plat [label="platform-\nservice\nfirmy, punkty,\npracownicy"]; }
+    auth -> cust -> cat -> resv -> rent -> pay -> plat [style=invis];
+  }
+
+  subgraph cluster_k { label="Apache Kafka (KRaft): tematy zdarzeń, partycje według klucza, retencja 30 dni"; style="rounded,filled"; fillcolor="#FFF4E3"; color="#B5762A";
+    node [shape=cds, style=filled, fillcolor="#FFE7C2", color="#B5762A", fontsize=11];
+    {rank=same; t_acc [label="account.events"]; t_cust [label="customer.events"]; t_cat [label="catalog.events"];
+    t_resv [label="reservation.events"]; t_rent [label="rental.events"]; t_pay [label="payment.events"]; t_plat [label="platform.events"];}
+    t_acc -> t_cust -> t_cat -> t_resv -> t_rent -> t_pay -> t_plat [style=invis];
+  }
+
+  subgraph cluster_sup { label="Mikroserwisy reagujące tylko na zdarzenia"; style="rounded,filled"; fillcolor="#E8F4FC"; color="#4A8DB7";
+    {rank=same; audit [label="audit-service\ntemat audit.events (2 lata)"]; notif [label="notification-service\ne-maile (SMTP / Mailpit)"];}
+  }
+
+  db [label="Oracle Database (PDB_SHARED): schemat bez zmian (22 tabele),\npakiety PL/SQL, VPD, kolejka e-maili NOTIFICATION_QUEUE", shape=cylinder, fillcolor="#D9F2D0", color="#4E8A3A"];
+
+  ui1 -> gw; ui2 -> gw; ui3 -> gw; ui4 -> gw;
+  gw -> auth; gw -> cust; gw -> cat; gw -> resv; gw -> rent; gw -> pay; gw -> plat;
+
+  edge [color="#B5762A", penwidth=1.3];
+  auth -> t_acc; cust -> t_cust; cat -> t_cat; resv -> t_resv; rent -> t_rent; pay -> t_pay; plat -> t_plat;
+
+  edge [style=dashed, color="#2E7A9A", penwidth=1.1];
+  t_resv -> cat [constraint=false]; t_rent -> cat [constraint=false];
+  t_cust -> resv [constraint=false];
+  t_plat -> auth [constraint=false];
+  t_resv -> notif; t_rent -> notif; t_cust -> notif; t_pay -> notif;
+  t_acc -> audit; t_cat -> audit; t_plat -> audit; t_cust -> audit [label="wszystkie\ntematy"];
+
+  edge [style=solid, color="#4E8A3A", penwidth=1.0, dir=none];
+  notif -> db;
+  rent -> db [ltail=cluster_svc, style=dashed, color="#4E8A3A", dir=none, constraint=false, label="JDBC: pakiety PL/SQL"];
+}

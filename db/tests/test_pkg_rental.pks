@@ -3,7 +3,7 @@
 -- utPLSQL tests of PKG_RENTAL, PKG_RESERVATION and triggers (IP report 9.5).
 -- Each test runs in its own savepoint and is rolled back by utPLSQL.
 -- Concurrency (TC-04, TC-08 in two sessions) and VPD isolation (TC-06) are
--- tested from the backend (RentalScenariosIT) because they need two sessions
+-- tested from rental-service (RentalScenariosIT) because they need two sessions
 -- and the application account.
 -- =============================================================================
 CREATE OR REPLACE PACKAGE test_pkg_rental AS

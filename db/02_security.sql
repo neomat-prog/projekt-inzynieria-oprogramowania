@@ -10,7 +10,7 @@ SET SERVEROUTPUT ON
 -- Application context: the company of the current request
 -- -----------------------------------------------------------------------------
 CREATE OR REPLACE PACKAGE rental_ctx_pkg AS
-  -- called by the backend on every connection taken from the pool
+  -- called by the services on every connection taken from the pool
   PROCEDURE set_company (p_company_id IN NUMBER);
   PROCEDURE clear_context;
 END rental_ctx_pkg;

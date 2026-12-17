@@ -1,0 +1,25 @@
+# Whole system in Docker Compose, as on the test server: every container must become healthy
+# or running, then ops/smoke.sh goes through the gateway to several services and Kafka.
+name: e2e
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and start all containers
+        run: docker compose up -d --build --wait --wait-timeout 1500
+      - name: Smoke test through the API gateway
+        run: ops/smoke.sh
+      - name: Logs of the containers
+        if: failure()
+        run: docker compose ps && docker compose logs --no-color --tail 200
+      - name: Stop
+        if: always()
+        run: docker compose down -v

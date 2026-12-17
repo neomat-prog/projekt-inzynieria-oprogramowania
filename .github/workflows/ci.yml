@@ -1,12 +1,93 @@
-# CI pipeline (IP report, section 9.4): every push and pull request
+# CI (IP report, section 13.4). Every service and the gateway is tested and built on its own,
+# and only when its code, the shared library or the database scripts have changed.
 name: ci
 
 on:
   push:
-    branches: [main, develop]
+    branches: [main, develop, 'feature/**']
   pull_request:
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      modules: ${{ steps.filter.outputs.changes }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            shared: &shared
+              - 'pom.xml'
+              - 'libs/**'
+              - 'db/0*'
+              - 'db/03_packages/**'
+              - '.github/workflows/ci.yml'
+            api-gateway:
+              - 'pom.xml'
+              - 'gateway/**'
+            auth-service:
+              - *shared
+              - 'services/auth-service/**'
+            customer-service:
+              - *shared
+              - 'services/customer-service/**'
+            catalog-service:
+              - *shared
+              - 'services/catalog-service/**'
+            reservation-service:
+              - *shared
+              - 'services/reservation-service/**'
+            rental-service:
+              - *shared
+              - 'services/rental-service/**'
+            payment-service:
+              - *shared
+              - 'services/payment-service/**'
+            platform-service:
+              - *shared
+              - 'services/platform-service/**'
+            notification-service:
+              - *shared
+              - 'services/notification-service/**'
+            audit-service:
+              - 'pom.xml'
+              - 'services/audit-service/**'
+
+  service:
+    needs: changes
+    if: ${{ needs.changes.outputs.modules != '[]' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        module: ${{ fromJSON(needs.changes.outputs.modules) }}
+        exclude:
+          - module: shared
+    env:
+      MODULE_PATH: ${{ matrix.module == 'api-gateway' && 'gateway' || format('services/{0}', matrix.module) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+      # unit tests, then integration tests on Oracle Free and Kafka in Testcontainers
+      - run: mvn -B -pl "$MODULE_PATH" -am verify -Pit
+      - name: Image in GitHub Container Registry
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          IMAGE="ghcr.io/${{ github.repository_owner }}/cinerent-${{ matrix.module }}"
+          docker build -f services/Dockerfile --build-arg MODULE="$MODULE_PATH" \
+            -t "$IMAGE:${{ github.sha }}" -t "$IMAGE:latest" .
+          docker push --all-tags "$IMAGE"
+
   frontend:
     runs-on: ubuntu-latest
     defaults:
@@ -22,21 +103,6 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
-
-  backend:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: backend
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 21
-          cache: maven
-      # unit tests + integration tests on Oracle Free in Testcontainers (TC-01..TC-08, RB-09)
-      - run: mvn -B verify -Pit
 
   database:
     runs-on: ubuntu-latest

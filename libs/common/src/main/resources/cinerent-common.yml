@@ -1,0 +1,55 @@
+# Settings shared by all services; each service imports this file in its application.yml.
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:oracle:thin:@//localhost:1521/FREEPDB1}
+    username: ${DB_USER:cinerent_app}
+    password: ${DB_PASSWORD:App_Cinerent_2026}
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      acks: all
+    consumer:
+      group-id: ${spring.application.name}
+      auto-offset-reset: earliest
+  jackson:
+    time-zone: Europe/Warsaw
+  threads:
+    virtual:
+      enabled: true
+
+server:
+  port: ${SERVER_PORT:8080}
+  shutdown: graceful
+
+cinerent:
+  jwt:
+    # HS256 secret shared by auth-service (signs) and the other services (verify); at least 32 bytes
+    secret: ${JWT_SECRET:cinerent-local-development-secret-2026!}
+    # NFR-09: access token for 15 minutes, renewed with the refresh token for one work shift
+    ttl: PT15M
+    refresh-ttl: PT8H
+  notifications:
+    from: noreply@cinerent.pl
+  kafka:
+    partitions: ${KAFKA_PARTITIONS:1}
+    replicas: ${KAFKA_REPLICAS:1}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+
+logging:
+  pattern:
+    level: "%5p [%X{correlationId:-}]"
+  level:
+    pl.cinerent: INFO

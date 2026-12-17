@@ -1,0 +1,60 @@
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      server:
+        webflux:
+          globalcors:
+            cors-configurations:
+              '[/api/**]':
+                # frontend on GitHub Pages; in Docker NGINX serves the frontend and /api from one origin
+                allowed-origins: ${CINERENT_CORS_ALLOWED_ORIGINS:https://neomat-prog.github.io}
+                allowed-methods: GET, POST
+                allowed-headers: Authorization, Content-Type
+          default-filters:
+            # DEP-12: a service must not add its own CORS headers; if one does, the browser gets one copy
+            - DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials, RETAIN_FIRST
+          routes:
+            - id: auth-service
+              uri: ${AUTH_SERVICE_URL:http://auth-service:8080}
+              predicates:
+                - Path=/api/auth/**
+            - id: catalog-service
+              uri: ${CATALOG_SERVICE_URL:http://catalog-service:8080}
+              predicates:
+                - Path=/api/catalog/**,/api/public/**
+            - id: customer-service
+              uri: ${CUSTOMER_SERVICE_URL:http://customer-service:8080}
+              predicates:
+                - Path=/api/customers/**
+            - id: reservation-service
+              uri: ${RESERVATION_SERVICE_URL:http://reservation-service:8080}
+              predicates:
+                - Path=/api/reservations/**
+            - id: rental-service
+              uri: ${RENTAL_SERVICE_URL:http://rental-service:8080}
+              predicates:
+                - Path=/api/rentals/**,/api/returns/**,/api/overdue/**
+            - id: payment-service
+              uri: ${PAYMENT_SERVICE_URL:http://payment-service:8080}
+              predicates:
+                - Path=/api/payments/**
+            - id: platform-service
+              uri: ${PLATFORM_SERVICE_URL:http://platform-service:8080}
+              predicates:
+                - Path=/api/platform/**
+
+server:
+  port: ${SERVER_PORT:8080}
+  shutdown: graceful
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true

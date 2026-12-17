@@ -1,0 +1,76 @@
+digraph G {
+  graph [rankdir=TB, fontname="DejaVu Sans", fontsize=20, nodesep=0.18, ranksep=0.4, compound=true, dpi=200, pad=0.2];
+  node [fontname="DejaVu Sans", fontsize=16, shape=box, style="rounded,filled", penwidth=1.2];
+  edge [fontname="DejaVu Sans", fontsize=12, color="#555555", arrowsize=0.8];
+
+  subgraph cluster_b {
+    label="Warstwa biznesowa"; style=filled; fillcolor="#FEF9E0"; color="#C9B44A";
+    node [fillcolor="#FFFFB5", color="#9A8A2A"];
+    a_cli [label="Klient\n(aktor)"]; a_emp [label="Pracownik punktu\n(aktor)"];
+    a_mgr [label="Kierownik / właściciel\n(rola)"]; a_op [label="Operator platformy\n(rola)"];
+    p_reg [label="Rejestracja klienta\n(proces)"]; p_res [label="Rezerwacja filmu\n(proces)"];
+    p_rent [label="Wypożyczenie i zwrot\n(proces)"]; p_pay [label="Rozliczenie opłat\ni kar (proces)"];
+    p_inv [label="Zarządzanie egzemplarzami\ni cennikiem (proces)"]; p_saas [label="Obsługa firm-klientów\n(proces)"];
+    s_prod [label="Usługa: wypożyczenie\nnośnika (produkt)"];
+    {rank=same; a_cli; a_emp; a_mgr; a_op}
+    {rank=same; p_reg; p_res; p_inv; p_saas}
+    {rank=same; p_rent; s_prod; p_pay}
+    a_cli -> a_emp -> a_mgr -> a_op [style=invis];
+    p_reg -> p_res -> p_inv -> p_saas [style=invis];
+    a_cli -> p_reg; a_cli -> p_res; a_emp -> p_rent; a_mgr -> p_inv; a_op -> p_saas;
+    p_res -> p_rent; p_rent -> p_pay; p_rent -> s_prod [arrowhead=onormal];
+  }
+
+  subgraph cluster_a {
+    label="Warstwa aplikacji: mikroserwisy Spring Boot i React, zdarzenia w Apache Kafka"; style=filled; fillcolor="#E8F4FC"; color="#4A8DB7";
+    node [fillcolor="#B5FFFF", color="#2E7A9A"];
+    ui_portal [label="Portal klienta\n(React)"]; ui_counter [label="Panel ladowy\n(React)"]; ui_admin [label="Panel administracyjny\nfirmy (React)"]; ui_op [label="Panel operatora\n(React)"];
+    gw [label="Brama API (Spring Cloud Gateway): routing, weryfikacja JWT", fillcolor="#D6ECFF"];
+    s_auth [label="auth-service"]; s_cust [label="customer-service"]; s_cat [label="catalog-service"];
+    s_resv [label="reservation-service"]; s_rent [label="rental-service"]; s_pay [label="payment-service"];
+    s_plat [label="platform-service"]; s_notif [label="notification-service"]; s_audit [label="audit-service"];
+    kafka [label="Apache Kafka\n(tematy zdarzeń, dziennik 30 dni)", shape=cylinder, fillcolor="#FFE7C2", color="#B5762A"];
+    plsql [label="Pakiety PL/SQL\n(reguły, transakcje, outbox)", fillcolor="#D9F2D0", color="#4E8A3A"];
+    {rank=same; ui_portal; ui_counter; ui_admin; ui_op}
+    {rank=same; s_cust; s_resv; s_rent}
+    {rank=same; s_cat; s_pay; s_plat}
+    {rank=same; s_auth; s_notif; s_audit}
+    s_cust -> s_cat -> s_auth [style=invis]; s_resv -> s_pay -> s_notif [style=invis]; s_rent -> s_plat -> s_audit [style=invis];
+    {rank=same; kafka; plsql}
+    ui_portal -> ui_counter -> ui_admin -> ui_op [style=invis];
+    
+    
+    ui_portal -> gw; ui_counter -> gw; ui_admin -> gw; ui_op -> gw;
+    gw -> s_cust; gw -> s_resv; gw -> s_rent;
+    
+    s_audit -> plsql [label=" JDBC"];
+    s_notif -> kafka [dir=back, label=" odbiór"];
+    s_resv -> kafka [constraint=false, color="#B5762A", label="publikacja\n(outbox)"]; s_rent -> kafka [constraint=false, color="#B5762A"];
+  }
+
+  subgraph cluster_t {
+    label="Warstwa technologiczna"; style=filled; fillcolor="#EEF6E6"; color="#5B9A45";
+    node [shape=box3d, style=filled, fillcolor="#CDE6B8", color="#4E8A3A"];
+    t_pages [label="GitHub Pages\n(frontend, wersja projektowa)"];
+    t_app [label="Serwery aplikacyjne (IaaS, UE)\nDocker: brama i mikroserwisy"];
+    t_kafka [label="Klaster Kafka\n(3 brokery, KRaft)"];
+    t_db [label="Serwer bazy (IaaS, UE)\nOracle CDB: PDB_SHARED\ni PDB dedykowane"];
+    t_smtp [label="Serwer SMTP"]; t_bkp [label="Magazyn kopii\n(RMAN, Data Pump)"]; t_mon [label="Monitoring\n(Prometheus, Grafana, Loki)"];
+    {rank=same; t_pages; t_app; t_kafka}
+    {rank=same; t_db; t_smtp}
+    t_pages -> t_app -> t_kafka [style=invis]; t_app -> t_db [style=invis];
+    {rank=same; t_mon; t_bkp}
+    t_db -> t_bkp; t_app -> t_mon [style=dashed, label=" logi, metryki"];
+  }
+
+  edge [style=dashed, constraint=false];
+  p_reg -> s_cust; p_res -> s_resv [label="obsługiwany przez"]; p_rent -> s_rent; p_inv -> s_rent; p_saas -> s_plat; p_pay -> s_pay;
+  edge [constraint=true];
+  s_prod -> ui_counter [style=invis]; p_pay -> ui_op [style=invis]; p_rent -> ui_admin [style=invis];
+  kafka -> t_kafka [label=" działa na"]; plsql -> t_db; 
+  s_notif -> t_smtp [constraint=false];
+  kafka -> t_app [style=invis];
+  edge [constraint=false];
+  ui_portal -> t_pages [label="hostowany na"];
+  s_rent -> t_app [label="działa na"];
+}

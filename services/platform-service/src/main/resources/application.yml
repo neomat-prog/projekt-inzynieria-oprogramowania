@@ -1,0 +1,5 @@
+spring:
+  application:
+    name: platform-service
+  config:
+    import: classpath:cinerent-common.yml

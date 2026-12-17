@@ -1,4 +1,4 @@
-// Types of the CineRent API (backend records).
+// Types of the CineRent API (records returned by the services).
 
 export type Role = 'CLERK' | 'STORE_MANAGER' | 'COMPANY_ADMIN' | 'CUSTOMER' | 'PLATFORM_OPERATOR';
 export type CopyStatus = 'AVAILABLE' | 'RESERVED' | 'RENTED' | 'DAMAGED' | 'IN_REPAIR' | 'WITHDRAWN';

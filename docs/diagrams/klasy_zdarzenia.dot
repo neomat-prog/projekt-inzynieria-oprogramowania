@@ -1,0 +1,52 @@
+digraph G {
+  graph [rankdir=TB, fontname="DejaVu Sans", nodesep=0.35, ranksep=0.5, dpi=220, pad=0.15];
+  node [fontname="DejaVu Sans", fontsize=11, shape=plain];
+  edge [fontname="DejaVu Sans", fontsize=10, color="#555555", arrowsize=0.7, style=dashed];
+
+  ctrl [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="3">
+    <tr><td bgcolor="#E5F1FB"><b>RentalController</b></td></tr>
+    <tr><td align="left">+ POST /api/rentals<br align="left"/>+ POST /api/returns<br align="left"/></td></tr></table>>];
+  rsvc [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="3">
+    <tr><td bgcolor="#E5F1FB"><b>RentalService</b></td></tr>
+    <tr><td align="left">«@Transactional»<br align="left"/>- events: ApplicationEventPublisher<br align="left"/></td></tr>
+    <tr><td align="left">+ checkOut(req): CheckOutResponse<br align="left"/>+ checkIn(barcode, damaged): CheckInResponse<br align="left"/></td></tr></table>>];
+  rrepo [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="3">
+    <tr><td bgcolor="#E5F1FB"><b>RentalRepository</b></td></tr>
+    <tr><td align="left">- calls: PlsqlCalls<br align="left"/></td></tr>
+    <tr><td align="left">+ checkOut(...): long<br align="left"/>+ checkIn(...): BigDecimal<br align="left"/></td></tr></table>>];
+  prent [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="3" style="dashed">
+    <tr><td bgcolor="#E2F2DA"><b>«PL/SQL» PKG_RENTAL</b></td></tr>
+    <tr><td align="left">+ check_out(...): NUMBER<br align="left"/>+ check_in(...): NUMBER<br align="left"/></td></tr></table>>];
+  pres [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="3" style="dashed">
+    <tr><td bgcolor="#E2F2DA"><b>«PL/SQL» PKG_RESERVATION</b></td></tr>
+    <tr><td align="left">+ assign_copy(copy, movie, store, format)<br align="left"/>FOR UPDATE SKIP LOCKED na kolejce<br align="left"/></td></tr></table>>];
+  pnot [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="3" style="dashed">
+    <tr><td bgcolor="#E2F2DA"><b>«PL/SQL» PKG_NOTIFICATION</b></td></tr>
+    <tr><td align="left">+ reservation_ready(reservation)<br align="left"/>INSERT do NOTIFICATION_QUEUE<br align="left"/></td></tr></table>>];
+  pub [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="3">
+    <tr><td bgcolor="#E5F1FB"><b>RentalEventPublisher</b> (libs/common)</td></tr>
+    <tr><td align="left">«@TransactionalEventListener»<br align="left"/>faza AFTER_COMMIT<br align="left"/>- kafka: KafkaTemplate<br align="left"/></td></tr>
+    <tr><td align="left">+ publish(DomainEvent): void<br align="left"/></td></tr></table>>];
+  ev [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="3">
+    <tr><td bgcolor="#EFEDFF"><b>«record» DomainEvent</b></td></tr>
+    <tr><td align="left">+ eventId: UUID<br align="left"/>+ type: String<br align="left"/>+ companyId, storeId, movieId,<br align="left"/>  copyId, reservationId: Long<br align="left"/>+ correlationId: String<br align="left"/></td></tr></table>>];
+  topic [label="rental.events\n(Kafka)", shape=cds, style=filled, fillcolor="#FFE7C2", color="#B5762A", fontsize=11];
+
+  n1 [shape=note, style=filled, fillcolor="#FFF4C2", color="#B59A3A", fontsize=10, label="Procesy P3 i P4: wydanie\ni zwrot (UC-02), FR-21, FR-22"];
+  n2 [shape=note, style=filled, fillcolor="#FFF4C2", color="#B59A3A", fontsize=10, label="Proces P2: rezerwacja,\nkolejka oczekujących (FR-18)"];
+  n3 [shape=note, style=filled, fillcolor="#FFF4C2", color="#B59A3A", fontsize=10, label="Zdarzenie wychodzi tylko\nz zatwierdzonej transakcji (NFR-24)"];
+
+  {rank=same; n1; ctrl; n3}
+  {rank=same; rsvc; pub}
+  {rank=same; rrepo; ev; topic}
+  {rank=same; prent; pres; pnot}
+  n1 -> ctrl [arrowhead=none, style=dotted]; n3 -> pub [arrowhead=none, style=dotted];
+  ctrl -> rsvc [label="«use»"];
+  rsvc -> rrepo [label="«use»"];
+  rsvc -> pub [label="zdarzenie\n(w aplikacji)"];
+  pub -> ev [label="«use»"]; pub -> topic [style=solid, color="#B5762A", label="po COMMIT"];
+  rrepo -> prent [label="«call»"];
+  prent -> pres [label="CHECK_IN\nwywołuje"]; pres -> pnot [label="wywołuje"];
+  n2 -> pres [arrowhead=none, style=dotted];
+  {rank=max; n2}
+}
