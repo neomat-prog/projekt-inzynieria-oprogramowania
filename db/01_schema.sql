@@ -392,7 +392,7 @@ CREATE TABLE payment (
 );
 CREATE INDEX payment_rental_ix ON payment (rental_id);
 
--- Outgoing e-mails (FR-27) filled by packages and scheduler jobs, sent by the backend
+-- Outgoing e-mails (FR-27) filled by packages and scheduler jobs, sent by notification-service
 CREATE TABLE notification_queue (
   notification_id  NUMBER(12) GENERATED ALWAYS AS IDENTITY,
   company_id       NUMBER(10)          NOT NULL,

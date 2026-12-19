@@ -1,0 +1,30 @@
+%%{init: {"theme": "neutral", "themeVariables": {"fontFamily": "DejaVu Sans", "fontSize": "14px", "noteBkgColor": "#FFF4C2", "noteTextColor": "#333333", "noteBorderColor": "#B59A3A"}, "sequence": {"mirrorActors": false, "showSequenceNumbers": true, "actorMargin": 18, "messageMargin": 22, "noteMargin": 8, "width": 125, "wrap": false}}}%%
+sequenceDiagram
+    autonumber
+    actor K as Klient
+    participant G as api-gateway
+    participant RS as reservation-<br/>service
+    participant DB as Oracle<br/>(PL/SQL)
+    participant KF as Kafka
+    participant N as notification-<br/>service
+    participant C as catalog-<br/>service
+    K->>G: POST /api/reservations (JWT)
+    G->>RS: żądanie po weryfikacji tokenu
+    RS->>DB: PKG_RESERVATION.RESERVE<br/>(limit RB-06, zaległości RB-08)
+    Note over DB: SELECT … FOR UPDATE SKIP LOCKED<br/>na wolnych egzemplarzach w punkcie
+    alt wolny egzemplarz zablokowany przez tę transakcję
+        DB-->>RS: egzemplarz RESERVED, rezerwacja READY,<br/>e-mail w NOTIFICATION_QUEUE
+    else egzemplarz wziął inny klient albo lada (wiersz zablokowany)
+        DB-->>RS: rezerwacja PENDING w kolejce (FR-18),<br/>e-mail z potwierdzeniem w kolejce
+    end
+    RS-->>K: 201 Created, stan rezerwacji
+    RS->>KF: po COMMIT: ReservationCreated<br/>(klucz: punkt i film)
+    par reakcje odbiorców
+        KF->>N: ReservationCreated
+        N->>DB: NEXT_BATCH, wysyłka, MARK_SENT
+        N-->>K: e-mail (potwierdzenie albo „czeka 48 h”)
+    and
+        KF->>C: ReservationCreated
+        C->>C: odświeżenie dostępności filmu w punkcie
+    end
+    Note over RS,C: audit-service przepisuje każde zdarzenie do tematu audit.events (pominięty na rysunku)

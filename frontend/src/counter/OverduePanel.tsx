@@ -9,7 +9,7 @@ import { userMessage } from '../shared/errors';
 import { formatDate, formatMoney, FORMAT_NAMES } from '../shared/format';
 import type { OverdueItem } from '../shared/types';
 
-/** Items after the due date – the list the store calls customers from. */
+/** Items after the due date: the list the store calls customers from. */
 export function OverduePanel() {
   const { user } = useAuth();
   const [scope, setScope] = useState<'store' | 'all'>('store');

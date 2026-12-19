@@ -1,0 +1,5 @@
+spring:
+  application:
+    name: rental-service
+  config:
+    import: classpath:cinerent-common.yml

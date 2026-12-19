@@ -1,5 +1,6 @@
 .env
-backend/target/
+target/
+**/target/
 frontend/node_modules/
 frontend/dist/
 *.log

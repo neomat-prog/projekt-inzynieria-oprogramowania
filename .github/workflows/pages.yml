@@ -1,6 +1,6 @@
 # Frontend on GitHub Pages: https://neomat-prog.github.io/projekt-inzynieria-oprogramowania/
 # Settings -> Pages -> Source: GitHub Actions. Repository variable VITE_API_URL: public HTTPS address
-# of the backend, which admits this origin in cinerent.cors.allowed-origins.
+# of the API gateway, which admits this origin (CINERENT_CORS_ALLOWED_ORIGINS).
 name: pages
 
 on:

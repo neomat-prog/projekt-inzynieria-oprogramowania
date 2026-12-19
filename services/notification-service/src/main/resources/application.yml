@@ -1,0 +1,18 @@
+spring:
+  application:
+    name: notification-service
+  config:
+    import: classpath:cinerent-common.yml
+  mail:
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:1025}
+
+cinerent:
+  notifications:
+    # fallback check of the queue; normally e-mails go out as soon as an event arrives
+    interval-ms: ${NOTIFICATIONS_INTERVAL_MS:60000}
+
+management:
+  health:
+    mail:
+      enabled: false

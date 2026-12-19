@@ -1,0 +1,19 @@
+# Metrics of the gateway and every service (Spring Boot Actuator, /actuator/prometheus)
+global:
+  scrape_interval: 15s
+
+scrape_configs:
+  - job_name: cinerent
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets:
+          - api-gateway:8080
+          - auth-service:8080
+          - customer-service:8080
+          - catalog-service:8080
+          - reservation-service:8080
+          - rental-service:8080
+          - payment-service:8080
+          - platform-service:8080
+          - notification-service:8080
+          - audit-service:8080

@@ -4,7 +4,7 @@ import type { ApiErrorBody, LoginResponse } from './types';
 const TOKEN_KEY = 'cinerent.token';
 const REFRESH_KEY = 'cinerent.refresh';
 
-/** Backend address; empty when NGINX or the Vite proxy serves /api from the same origin. */
+/** Address of the API gateway; empty when NGINX or the Vite proxy serves /api from the same origin. */
 const API_URL: string = import.meta.env.VITE_API_URL ?? '';
 
 export const LOGIN_URL = `${import.meta.env.BASE_URL}login`;

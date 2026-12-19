@@ -1,7 +1,7 @@
 import { Alert, Stack, Typography } from '@mui/material';
 
 /**
- * Administration panel – price lists, inventory, employees and reports are
+ * Administration panel: price lists, inventory, employees and reports are
  * delivered in increments 2 and 3 (IP report, section 9, release plan).
  */
 export function AdminPage() {

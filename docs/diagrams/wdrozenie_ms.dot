@@ -1,0 +1,43 @@
+digraph G {
+  graph [rankdir=TB, fontname="DejaVu Sans", fontsize=15, nodesep=0.22, ranksep=0.45, compound=true, dpi=220, pad=0.15];
+  node [fontname="DejaVu Sans", fontsize=11, shape=component, style=filled, fillcolor="#E5F1FB", color="#2E5E7E", penwidth=1.1];
+  edge [fontname="DejaVu Sans", fontsize=10, color="#555555", arrowsize=0.7];
+
+  subgraph cluster_client { label="Część kliencka: urządzenia użytkowników"; style="rounded,filled"; fillcolor="#FBF3E4"; color="#B59A6A";
+    node [shape=box3d, fillcolor="#F9E9CF", color="#8A6A3A"];
+    {rank=same; br1 [label="Przeglądarka klienta\nportal (React)"]; br2 [label="Stanowisko w punkcie\npanel ladowy + skaner USB"]; br3 [label="Przeglądarka kierownika\ni operatora: panele"];}
+  }
+  pages [label="GitHub Pages (projekt) / NGINX (produkcja)\nstatyczny build frontendu", shape=box3d, fillcolor="#CDE6B8", color="#4E8A3A"];
+
+  subgraph cluster_host { label="Serwer aplikacyjny: Docker Engine (instancja wspólna, wiele firm)"; style="rounded,filled"; fillcolor="#EEF6FC"; color="#4A8DB7";
+    gw [label="api-gateway\n(jedyny port publiczny 443)", fillcolor="#C8E2F7"];
+    mon [label="monitoring\nPrometheus,\nGrafana, Loki", fillcolor="#EDEDED", color="#777777"];
+    subgraph cluster_net { label="Wewnętrzna sieć Dockera (cinerent-net)"; style="rounded,dashed"; color="#4A8DB7"; fillcolor="#F7FBFE";
+      {rank=same; c1 [label="auth-service"]; c2 [label="customer-service"]; c3 [label="catalog-service"];}
+      {rank=same; c4 [label="reservation-service"]; c5 [label="rental-service\n(2 repliki)"]; c6 [label="payment-service"];}
+      {rank=same; c7 [label="platform-service"]; c8 [label="notification-service"]; c9 [label="audit-service"];}
+      c1 -> c4 -> c7 [style=invis]; c2 -> c5 -> c8 [style=invis]; c3 -> c6 -> c9 [style=invis];
+    }
+  }
+  dedyk [label="Instancja dedykowana\nsieci (E2E): te same\nobrazy, osobny projekt\nCompose, własny prefiks\ntematów i własna PDB", shape=box3d, fillcolor="#E5F1FB", color="#2E5E7E"];
+
+  subgraph cluster_data { label="Warstwa danych i zdarzeń"; style="rounded,filled"; fillcolor="#EEF6E6"; color="#5B9A45";
+    {rank=same;
+    kafka [label="Apache Kafka (KRaft)\n1 broker (projekt)\n3 brokery (produkcja)\ntematy *.events, *.dlq", shape=cylinder, fillcolor="#FFE7C2", color="#B5762A"];
+    db [label="Oracle CDB\nPDB_SHARED (VPD, COMPANY_ID)\nPDB_NETWORK_n (sieci)", shape=cylinder, fillcolor="#D9F2D0", color="#4E8A3A"];
+    smtp [label="SMTP\n(Mailpit w projekcie)", shape=box3d, fillcolor="#EDEDED", color="#777777"];}
+    bkp [label="Magazyn kopii\n(RMAN, Data Pump)", shape=box3d, fillcolor="#EDEDED", color="#777777"];
+    db -> bkp [style=dashed, label=" RMAN"];
+  }
+
+  br1 -> pages [label=" HTTPS\n(pliki aplikacji)"]; br2 -> pages; br3 -> pages;
+  br2 -> gw [label=" HTTPS + JWT\n(wywołania API)"];
+  gw -> c2 [lhead=cluster_net, label=" REST"];
+  c7 -> mon [ltail=cluster_net, style=dashed, label=" logi"];
+  c9 -> kafka [ltail=cluster_net, label=" publikacja i odbiór zdarzeń"];
+  c8 -> db [ltail=cluster_net, label=" JDBC (TLS), konto bazy na serwis"];
+  c7 -> smtp [ltail=cluster_net, style=dashed];
+  mon -> db [style=invis]; mon -> smtp [style=invis];
+  dedyk -> kafka [style=dashed]; dedyk -> db [style=dashed];
+
+}
