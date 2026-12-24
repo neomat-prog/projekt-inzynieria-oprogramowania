@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Alert, Button, Card, CardContent, CircularProgress, Stack, Typography } from '@mui/material';
 import { Link as RouterLink, useSearchParams } from 'react-router';
 import { api } from '../shared/api';
-import { userMessage } from '../shared/errors';
+import { ApiError, userMessage } from '../shared/errors';
 
 /** FR-10: the link from the activation e-mail confirms the address of the account. */
 export function ActivatePage() {
@@ -15,7 +15,9 @@ export function ActivatePage() {
     sent.current = true;
     api<void>('/api/auth/activate', { method: 'POST', body: JSON.stringify({ token: params.get('token') ?? '' }) })
       .then(() => setState('done'))
-      .catch((e: unknown) => setState(userMessage(e)));
+      .catch((e: unknown) => setState(e instanceof ApiError && e.body.code === 'VALIDATION'
+        ? 'Link aktywacyjny jest nieprawidłowy albo wygasł (jest ważny 48 godzin). Skontaktuj się z punktem wypożyczalni.'
+        : userMessage(e)));
   }, [params]);
 
   return (

@@ -30,6 +30,7 @@ const MESSAGES: Record<string, string> = {
   AMBIGUOUS_LOGIN: 'Ten e-mail jest używany w kilku firmach – wybierz firmę',
   FORBIDDEN: 'Brak uprawnień do tej operacji',
   DATABASE_ERROR: 'Błąd serwera – spróbuj ponownie za chwilę',
+  TOO_MANY_REQUESTS: 'Za dużo prób z tego komputera, spróbuj ponownie za minutę',
   NETWORK: 'Brak połączenia z serwerem',
 };
 

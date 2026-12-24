@@ -39,7 +39,11 @@ async function refresh(): Promise<boolean> {
 
 /** Error code when the response has no API error body (e.g. 401 from Spring Security). */
 const codeOf = (status: number) =>
-  status === 401 ? 'INVALID_CREDENTIALS' : status === 403 ? 'FORBIDDEN' : 'DATABASE_ERROR';
+  status === 401 ? 'INVALID_CREDENTIALS'
+    : status === 403 ? 'FORBIDDEN'
+      // NGINX limit on logins and registrations (IP report 15.3)
+      : status === 429 ? 'TOO_MANY_REQUESTS'
+        : 'DATABASE_ERROR';
 
 export async function api<T>(path: string, init: RequestInit = {}, retried = false): Promise<T> {
   const headers = new Headers(init.headers);
@@ -61,6 +65,8 @@ export async function api<T>(path: string, init: RequestInit = {}, retried = fal
     throw new ApiError(response.status,
       body?.code ? body : { code: codeOf(response.status), detail: response.statusText, data: {} });
   }
+  // 204 from e.g. /api/auth/activate has no body to parse
+  if (response.status === 204) return undefined as T;
   return (await response.json()) as T;
 }
 

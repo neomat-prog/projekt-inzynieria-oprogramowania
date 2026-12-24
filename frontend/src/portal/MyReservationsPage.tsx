@@ -10,7 +10,7 @@ import type { ReservationView } from '../shared/types';
 const STATUS: Record<string, { label: string; color: 'success' | 'warning' | 'default' }> = {
   READY: { label: 'Do odbioru', color: 'success' },
   PENDING: { label: 'W kolejce', color: 'warning' },
-  COLLECTED: { label: 'Odebrana', color: 'default' },
+  FULFILLED: { label: 'Odebrana', color: 'default' },
   CANCELLED: { label: 'Anulowana', color: 'default' },
   EXPIRED: { label: 'Wygasła', color: 'default' },
 };
