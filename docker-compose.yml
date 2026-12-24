@@ -66,7 +66,9 @@ services:
       start_period: 10m
     deploy:
       resources:
-        limits: { cpus: "2.0", memory: 2G }
+        # Oracle Free itself stops at 2 GB (SGA + PGA), but it sizes the SGA from the host RAM:
+        # on a 16 GB Codespace that is 1.6 GB, and with the processes a 2G limit froze the open
+        limits: { cpus: "2.0", memory: 3G }
 
   kafka:
     image: apache/kafka:4.2.2          # KRaft, no ZooKeeper
