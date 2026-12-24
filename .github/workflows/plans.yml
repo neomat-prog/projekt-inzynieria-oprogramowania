@@ -27,7 +27,7 @@ jobs:
       DB_CONNECT: localhost:1521/FREEPDB1
       LOCK_OWNER: N   # plans.sql runs as CINERENT
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Oracle Instant Client (SQL*Plus)
         run: |
           sudo apt-get update && sudo apt-get install -y libaio1t64 unzip

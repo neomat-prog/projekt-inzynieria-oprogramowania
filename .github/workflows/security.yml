@@ -23,7 +23,7 @@ jobs:
       matrix:
         language: [java-kotlin, javascript-typescript]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-java@v4
         if: matrix.language == 'java-kotlin'
         with:
@@ -41,7 +41,7 @@ jobs:
   dependencies:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # libraries of the services (pom.xml) and of the frontend (package-lock.json), secrets in the code
       - name: Trivy (dependencies and secrets)
         run: |
@@ -58,7 +58,7 @@ jobs:
       matrix:
         module: [services/rental-service, gateway]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: docker build -f services/Dockerfile --build-arg MODULE=${{ matrix.module }} -t cinerent-scan .
       # the base image (eclipse-temurin JRE) and the libraries inside the jar
       - name: Trivy (image)

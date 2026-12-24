@@ -13,7 +13,7 @@ jobs:
     outputs:
       modules: ${{ steps.filter.outputs.changes }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dorny/paths-filter@v3
         id: filter
         with:
@@ -71,7 +71,7 @@ jobs:
     env:
       MODULE_PATH: ${{ matrix.module == 'api-gateway' && 'gateway' || format('services/{0}', matrix.module) }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -94,7 +94,7 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -120,7 +120,7 @@ jobs:
       DB_CONNECT: localhost:1521/FREEPDB1
       LOCK_OWNER: N   # the utPLSQL step logs in as CINERENT
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Oracle Instant Client (SQL*Plus)
         run: |
           sudo apt-get update && sudo apt-get install -y libaio1t64 unzip
