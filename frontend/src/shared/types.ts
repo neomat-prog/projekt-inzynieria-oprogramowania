@@ -167,3 +167,31 @@ export interface ApiErrorBody {
   detail: string;
   data: Record<string, unknown>;
 }
+
+export interface InventoryStore {
+  storeId: number;
+  name: string;
+  city: string;
+}
+
+export interface InventoryCopy {
+  copyId: number;
+  barcode: string;
+  movieId: number;
+  title: string;
+  storeId: number;
+  storeName: string;
+  formatCode: string;
+  status: string;
+}
+
+export interface PriceVersion {
+  priceListId: number;
+  formatCode: string;
+  newRelease: boolean;
+  validFrom: string;
+  validTo: string | null;
+  dailyRate: number;
+  dailyLateFee: number;
+  rentalDays: number;
+}

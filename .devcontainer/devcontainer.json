@@ -1,0 +1,22 @@
+// GitHub Codespaces: the whole system for tests and the defence, without a server of our own.
+// After the codespace starts:  docker compose up -d --build   (first start about 10 minutes)
+{
+  "name": "CineRent",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu-24.04",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {},
+    "ghcr.io/devcontainers/features/java:1": { "version": "21", "installMaven": "true" },
+    "ghcr.io/devcontainers/features/node:1": { "version": "24" }
+  },
+  // Oracle, Kafka and ten Java containers need about 10 GB of memory
+  "hostRequirements": { "cpus": 4, "memory": "16gb", "storage": "32gb" },
+  // the activation link in e-mails points at the forwarded address of the frontend
+  "postCreateCommand": "echo \"CINERENT_PORTAL_URL=https://${CODESPACE_NAME}-8081.${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN}\" > .env",
+  "forwardPorts": [8081, 8080, 8025, 3000],
+  "portsAttributes": {
+    "8081": { "label": "Aplikacja (frontend)", "onAutoForward": "openBrowser" },
+    "8080": { "label": "Brama API" },
+    "8025": { "label": "Mailpit (e-maile)" },
+    "3000": { "label": "Grafana" }
+  }
+}

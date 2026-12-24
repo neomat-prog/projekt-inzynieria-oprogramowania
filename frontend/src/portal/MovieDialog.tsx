@@ -1,12 +1,13 @@
 import {
-  Alert, Box, Chip, CircularProgress, Dialog, DialogContent, DialogTitle, Stack, Table, TableBody,
+  Alert, Box, Button, Chip, CircularProgress, Dialog, DialogContent, DialogTitle, Stack, Table, TableBody,
   TableCell, TableHead, TableRow, Typography,
 } from '@mui/material';
-import { useQuery } from '@tanstack/react-query';
-import { api } from '../shared/api';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { api, post } from '../shared/api';
+import { useAuth } from '../shared/auth';
 import { userMessage } from '../shared/errors';
 import { FORMAT_NAMES } from '../shared/format';
-import type { MovieDetails } from '../shared/types';
+import type { Availability, MovieDetails, ReservationView } from '../shared/types';
 
 interface Props {
   movieId: number | null;
@@ -24,6 +25,13 @@ export function MovieDialog({ movieId, basePath, onClose }: Props) {
     enabled: movieId !== null,
   });
   const d = query.data;
+  const { user } = useAuth();
+  const canReserve = user?.role === 'CUSTOMER';
+  // FR-17: a free copy is put aside at once (READY), otherwise the customer joins the queue (PENDING)
+  const reserve = useMutation({
+    mutationFn: (a: Availability) =>
+      post<ReservationView>('/api/reservations', { movieId, storeId: a.storeId, formatCode: a.formatCode }),
+  });
   const byRole = (role: string) => d?.credits.filter((c) => c.role === role) ?? [];
 
   return (
@@ -54,6 +62,14 @@ export function MovieDialog({ movieId, basePath, onClose }: Props) {
                 </Typography>
               </Box>
             ))}
+            {reserve.isSuccess && (
+              <Alert severity="success">
+                {reserve.data.status === 'READY'
+                  ? `Egzemplarz czeka na Ciebie w punkcie ${reserve.data.storeName} przez 48 godzin. Szczegóły wysłaliśmy e-mailem.`
+                  : `Jesteś w kolejce w punkcie ${reserve.data.storeName}. Napiszemy, gdy film będzie do odbioru.`}
+              </Alert>
+            )}
+            {reserve.isError && <Alert severity="error">{userMessage(reserve.error)}</Alert>}
             <Box>
               <Typography variant="subtitle2" gutterBottom>Dostępność w punktach</Typography>
               <Table size="small">
@@ -62,6 +78,7 @@ export function MovieDialog({ movieId, basePath, onClose }: Props) {
                     <TableCell>Punkt</TableCell>
                     <TableCell>Nośnik</TableCell>
                     <TableCell align="right">Wolne / wszystkie</TableCell>
+                    {canReserve && <TableCell />}
                   </TableRow>
                 </TableHead>
                 <TableBody>
@@ -75,10 +92,18 @@ export function MovieDialog({ movieId, basePath, onClose }: Props) {
                           {a.availableCopies}
                         </Typography>{' '}/ {a.totalCopies}
                       </TableCell>
+                      {canReserve && (
+                        <TableCell align="right">
+                          <Button size="small" variant="outlined" disabled={reserve.isPending}
+                            onClick={() => reserve.mutate(a)}>
+                            {a.availableCopies > 0 ? 'Zarezerwuj' : 'Dołącz do kolejki'}
+                          </Button>
+                        </TableCell>
+                      )}
                     </TableRow>
                   ))}
                   {d.availability.length === 0 && (
-                    <TableRow><TableCell colSpan={3}>Brak egzemplarzy</TableCell></TableRow>
+                    <TableRow><TableCell colSpan={canReserve ? 4 : 3}>Brak egzemplarzy</TableCell></TableRow>
                   )}
                 </TableBody>
               </Table>

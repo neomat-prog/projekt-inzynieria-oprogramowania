@@ -167,6 +167,12 @@ CREATE TABLE customer (
   city           VARCHAR2(60 CHAR),
   is_blocked     CHAR(1) DEFAULT 'N' NOT NULL,
   registered_on  DATE    DEFAULT TRUNC(SYSDATE) NOT NULL,
+  -- controlled denormalisation (ZBD 12.5): totals derived from RENTAL_ITEM and PAYMENT,
+  -- kept by the triggers RENTAL_ITEM_BALANCE_TRG and PAYMENT_BALANCE_TRG and checked
+  -- every night by PKG_MAINTENANCE.RECONCILE_CUSTOMER_TOTALS
+  unpaid_late_fees     NUMBER(10,2) DEFAULT 0 NOT NULL,
+  outstanding_balance  NUMBER(10,2) DEFAULT 0 NOT NULL,
+  open_items           NUMBER(3)    DEFAULT 0 NOT NULL,
   CONSTRAINT customer_pk PRIMARY KEY (customer_id),
   CONSTRAINT customer_id_company_uk UNIQUE (customer_id, company_id),
   CONSTRAINT customer_company_card_uk UNIQUE (company_id, card_no),
@@ -179,10 +185,13 @@ CREATE TABLE customer (
   CONSTRAINT customer_address_ck CHECK (
        (street IS NULL AND postal_code IS NULL AND city IS NULL)
     OR (street IS NOT NULL AND postal_code IS NOT NULL AND city IS NOT NULL)),
-  CONSTRAINT customer_is_blocked_ck CHECK (is_blocked IN ('Y', 'N'))
+  CONSTRAINT customer_is_blocked_ck CHECK (is_blocked IN ('Y', 'N')),
+  CONSTRAINT customer_open_items_ck CHECK (open_items >= 0)
 );
 CREATE UNIQUE INDEX customer_company_email_uix ON customer (company_id, LOWER(email));
 CREATE INDEX customer_last_name_ix ON customer (company_id, UPPER(last_name));
+-- list of customers with unpaid late fees (ZBD 13, query Z7) without aggregating all payments
+CREATE INDEX customer_unpaid_ix ON customer (company_id, unpaid_late_fees);
 
 CREATE TABLE customer_phone (
   customer_id   NUMBER(10)   NOT NULL,
@@ -407,7 +416,7 @@ CREATE TABLE notification_queue (
   CONSTRAINT notification_queue_customer_fk FOREIGN KEY (customer_id, company_id)
     REFERENCES customer (customer_id, company_id),
   CONSTRAINT notification_queue_kind_ck CHECK (kind IN
-    ('RESERVATION_CONFIRMED', 'RESERVATION_READY', 'DUE_REMINDER', 'OVERDUE'))
+    ('RESERVATION_CONFIRMED', 'RESERVATION_READY', 'DUE_REMINDER', 'OVERDUE', 'ACCOUNT_ACTIVATION'))
 );
 CREATE INDEX notification_queue_pending_ix ON notification_queue (sent_at, created_at);
 

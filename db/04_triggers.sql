@@ -157,6 +157,74 @@ CREATE OR REPLACE TRIGGER employee_manager_trg
 END employee_manager_trg;
 /
 
+-- -----------------------------------------------------------------------------
+-- Controlled denormalisation (ZBD 12.5): CUSTOMER keeps the totals that the counter
+-- reads on every scan of a card. These two compensating triggers change them in the
+-- same transaction as the row they come from, so a rollback undoes both.
+-- -----------------------------------------------------------------------------
+CREATE OR REPLACE TRIGGER rental_item_balance_trg
+  AFTER INSERT OR DELETE OR UPDATE OF fee, late_fee, returned_at ON rental_item
+  FOR EACH ROW
+DECLARE
+  v_open_delta PLS_INTEGER := 0;
+
+  PROCEDURE add_to_customer (p_rental_id IN NUMBER, p_amounts IN NUMBER, p_late_fees IN NUMBER,
+                             p_open IN PLS_INTEGER) IS
+  BEGIN
+    UPDATE customer
+       SET outstanding_balance = outstanding_balance + p_amounts,
+           unpaid_late_fees    = unpaid_late_fees + p_late_fees,
+           open_items          = open_items + p_open
+     WHERE customer_id = (SELECT customer_id FROM rental WHERE rental_id = p_rental_id);
+  END add_to_customer;
+BEGIN
+  IF :NEW.rental_id IS NOT NULL AND :NEW.returned_at IS NULL THEN
+    v_open_delta := v_open_delta + 1;
+  END IF;
+  IF :OLD.rental_id IS NOT NULL AND :OLD.returned_at IS NULL THEN
+    v_open_delta := v_open_delta - 1;
+  END IF;
+
+  IF :OLD.rental_id IS NOT NULL AND :NEW.rental_id IS NOT NULL AND :OLD.rental_id = :NEW.rental_id THEN
+    add_to_customer(:NEW.rental_id,
+                    :NEW.fee + :NEW.late_fee - :OLD.fee - :OLD.late_fee,
+                    :NEW.late_fee - :OLD.late_fee,
+                    v_open_delta);
+  ELSE
+    IF :OLD.rental_id IS NOT NULL THEN
+      add_to_customer(:OLD.rental_id, -(:OLD.fee + :OLD.late_fee), -:OLD.late_fee,
+                      CASE WHEN :OLD.returned_at IS NULL THEN -1 ELSE 0 END);
+    END IF;
+    IF :NEW.rental_id IS NOT NULL THEN
+      add_to_customer(:NEW.rental_id, :NEW.fee + :NEW.late_fee, :NEW.late_fee,
+                      CASE WHEN :NEW.returned_at IS NULL THEN 1 ELSE 0 END);
+    END IF;
+  END IF;
+END rental_item_balance_trg;
+/
+
+CREATE OR REPLACE TRIGGER payment_balance_trg
+  AFTER INSERT OR DELETE OR UPDATE OF amount, payment_type, rental_id ON payment
+  FOR EACH ROW
+DECLARE
+  PROCEDURE add_payment (p_rental_id IN NUMBER, p_amount IN NUMBER, p_type IN VARCHAR2) IS
+  BEGIN
+    UPDATE customer
+       SET outstanding_balance = outstanding_balance - p_amount,
+           unpaid_late_fees    = unpaid_late_fees
+                                 - CASE WHEN p_type = 'LATE_FEE' THEN p_amount ELSE 0 END
+     WHERE customer_id = (SELECT customer_id FROM rental WHERE rental_id = p_rental_id);
+  END add_payment;
+BEGIN
+  IF :OLD.rental_id IS NOT NULL THEN
+    add_payment(:OLD.rental_id, -:OLD.amount, :OLD.payment_type);
+  END IF;
+  IF :NEW.rental_id IS NOT NULL THEN
+    add_payment(:NEW.rental_id, :NEW.amount, :NEW.payment_type);
+  END IF;
+END payment_balance_trg;
+/
+
 BEGIN
   DBMS_OUTPUT.PUT_LINE('04_triggers: OK');
 END;

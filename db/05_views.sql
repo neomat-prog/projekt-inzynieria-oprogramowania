@@ -43,7 +43,9 @@ SELECT c.customer_id,
                JOIN rental r ON r.rental_id = p.rental_id
               GROUP BY r.customer_id) p ON p.customer_id = c.customer_id;
 
--- customer as seen at the counter: age (derived), balance, open items, ready reservations
+-- customer as seen at the counter: age (derived), balance, open items, ready reservations.
+-- Balance and open items come from the denormalised columns of CUSTOMER (ZBD 12.5);
+-- V_CUSTOMER_BALANCE computes the same values from scratch and is used to check them.
 CREATE OR REPLACE VIEW v_customer AS
 SELECT c.customer_id,
        c.company_id,
@@ -55,13 +57,9 @@ SELECT c.customer_id,
        TRUNC(MONTHS_BETWEEN(TRUNC(SYSDATE), c.birth_date) / 12) AS age,
        c.is_blocked,
        c.registered_on,
-       b.unpaid_late_fees,
-       b.outstanding_balance,
-       (SELECT COUNT(*)
-          FROM rental_item ri
-          JOIN rental r ON r.rental_id = ri.rental_id
-         WHERE r.customer_id = c.customer_id
-           AND ri.returned_at IS NULL) AS open_items,
+       GREATEST(c.unpaid_late_fees, 0) AS unpaid_late_fees,
+       c.outstanding_balance,
+       c.open_items,
        (SELECT COUNT(*)
           FROM reservation re
          WHERE re.customer_id = c.customer_id
@@ -69,8 +67,7 @@ SELECT c.customer_id,
        (SELECT MIN(cp.phone_number)
           FROM customer_phone cp
          WHERE cp.customer_id = c.customer_id) AS phone_number
-  FROM customer c
-  JOIN v_customer_balance b ON b.customer_id = c.customer_id;
+  FROM customer c;
 
 -- items of rentals with movie and customer data (receipt, return, history)
 CREATE OR REPLACE VIEW v_rental_items AS
@@ -194,6 +191,21 @@ SELECT e.employee_id,
   FROM employee e
   JOIN store s ON s.store_id = e.store_id;
 
+-- copies of the company with movie and store (inventory in the administration panel, FR-07)
+CREATE OR REPLACE VIEW v_media_copy AS
+SELECT mc.copy_id,
+       mc.company_id,
+       mc.barcode,
+       mc.movie_id,
+       m.title,
+       mc.store_id,
+       s.name AS store_name,
+       mc.format_code,
+       mc.status
+  FROM media_copy mc
+  JOIN movie m ON m.movie_id = mc.movie_id
+  JOIN store s ON s.store_id = mc.store_id;
+
 -- stores of the company (lists in the panels)
 CREATE OR REPLACE VIEW v_store AS
 SELECT store_id, company_id, name, street, postal_code, city
@@ -233,6 +245,7 @@ SELECT notification_id, company_id, customer_id, kind, recipient, subject, creat
  WHERE sent_at IS NULL;
 
 GRANT SELECT ON v_availability     TO role_clerk, role_manager, role_reports, role_app_admin;
+GRANT SELECT ON v_media_copy       TO role_clerk, role_manager, role_reports, role_app_admin;
 GRANT SELECT ON v_customer         TO role_clerk, role_manager, role_reports, role_app_admin;
 GRANT SELECT ON v_customer_balance TO role_clerk, role_manager, role_reports, role_app_admin;
 GRANT SELECT ON v_rental_items     TO role_clerk, role_manager, role_reports, role_app_admin;

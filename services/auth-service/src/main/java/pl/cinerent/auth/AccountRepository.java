@@ -59,6 +59,10 @@ public class AccountRepository {
     }
 
     /** EMPLOYEE is protected by VPD: reading it during login needs the company context. */
+    public void confirmEmail(long accountId) {
+        calls.procedure("pkg_account.confirm_email", accountId);
+    }
+
     public void setCompanyContext(long companyId) {
         calls.procedure("rental_ctx_pkg.set_company", companyId);
     }

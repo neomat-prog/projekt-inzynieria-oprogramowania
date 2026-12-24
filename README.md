@@ -56,9 +56,9 @@ po trzech próbach, trafia do tematu z przyrostkiem `.dlq`.
 | Temat | Producent | Zdarzenia | Odbiorcy |
 |---|---|---|---|
 | `account.events` | auth-service | LoginFailed | audit-service |
-| `customer.events` | customer-service | CustomerBlocked, CustomerUnblocked | reservation-service (anuluje rezerwacje), audit-service |
+| `customer.events` | customer-service | CustomerRegistered, CustomerBlocked, CustomerUnblocked | notification-service (e-mail aktywacyjny), reservation-service (anuluje rezerwacje), audit-service |
 | `reservation.events` | reservation-service, rental-service | ReservationCreated, ReservationCancelled, ReservationReady | notification-service, catalog-service, audit-service |
-| `rental.events` | rental-service | RentalCheckedOut, CopyReturned, LateFeeCharged | notification-service, catalog-service, audit-service |
+| `rental.events` | rental-service | RentalCheckedOut, CopyReturned, LateFeeCharged, CopyAdded, CopyMoved, PriceListChanged | notification-service, catalog-service, audit-service |
 | `payment.events` | payment-service | PaymentRegistered | notification-service, audit-service |
 | `audit.events` | audit-service | kopia wszystkich powyższych, 2 lata | odczyt przy kontroli |
 
@@ -87,6 +87,12 @@ Kontener `oracle` przy pierwszym starcie uruchamia `db/install.sh`, który tworz
 i dane demonstracyjne (kilka minut). Serwisy startują, gdy baza i broker są gotowe, a brama, gdy serwisy są gotowe.
 Ponowna instalacja od zera: `docker compose down -v && docker compose up -d`.
 
+Istniejący wolumen bazy z raportu 2 (bez nowych kolumn i wyzwalaczy) aktualizuje skrypt migracji, bez utraty danych:
+
+```bash
+docker compose exec oracle /opt/cinerent/db/upgrade.sh iteration3
+```
+
 Wdrożenie nowej wersji jednego serwisu bez zatrzymywania pozostałych:
 
 ```bash
@@ -94,6 +100,31 @@ docker compose up -d --build --no-deps reservation-service
 docker compose exec kafka /opt/kafka/bin/kafka-consumer-groups.sh \
     --bootstrap-server kafka:9092 --describe --group reservation-service   # opóźnienie wraca do 0
 ```
+
+Druga instancja serwisów domenowych (raport 3). Serwisy nie trzymają stanu w pamięci, więc druga kopia kontenera
+dostaje część żądań z bramy (Docker DNS zwraca adresy obu kopii), a w grupie konsumentów Kafki połowę partycji:
+
+```bash
+docker compose up -d --no-deps --scale reservation-service=2 --scale rental-service=2 reservation-service rental-service
+docker compose exec kafka /opt/kafka/bin/kafka-consumer-groups.sh \
+    --bootstrap-server kafka:9092 --describe --group reservation-service   # dwóch konsumentów, partycje podzielone
+```
+
+notification-service zostaje w jednej kopii, bo jego zadanie co minutę wysyła kolejkę e-maili.
+
+## GitHub Codespaces (testy i obrona)
+
+Repozytorium ma konfigurację `.devcontainer/devcontainer.json`, więc cały system da się uruchomić w przeglądarce
+bez własnego serwera. Codespace potrzebuje maszyny 4 rdzenie / 16 GB (darmowy limit konta to 120 rdzeniogodzin
+miesięcznie, czyli ok. 30 godzin takiej maszyny). Po zakończeniu pracy codespace należy zatrzymać, a po obronie usunąć.
+
+1. *Code → Codespaces → Create codespace on main* (przy wyborze maszyny: 4-core).
+2. W terminalu: `docker compose up -d --build --wait` (pierwszy start ok. 10 minut, instalacja bazy).
+3. Zakładka *Ports*: port 8081 *Aplikacja* otwiera frontend, 8025 *Mailpit* pokazuje e-maile, np. link aktywacyjny.
+   Do pokazania komisji na innym komputerze port 8081 można przełączyć na *Public*.
+
+`postCreateCommand` zapisuje w `.env` adres `CINERENT_PORTAL_URL` przekierowanego portu 8081, dzięki czemu link
+aktywacyjny w e-mailu prowadzi do codespace, a nie na `localhost`.
 
 ## Konta demonstracyjne
 
@@ -126,6 +157,15 @@ Przykładowe scenariusze w panelu ladowym (`lada.centrum@kadr.pl`):
 5. **Rezerwacja**: karta `K100017`, informacja o „Interstellar” (`KDR10010`) do odbioru. Wydanie tego egzemplarza innemu klientowi zostanie odrzucone (ORA-20014).
 6. **Zaległości**: zakładka *Zaległości*, lista z telefonem klienta i naliczoną karą.
 
+Portal klienta i panel administracyjny (raport 3):
+
+7. **Rejestracja**: `/portal/1` → *Załóż konto*, formularz z hasłem min. 10 znaków (litera i cyfra) i zgodami.
+   E-mail z linkiem aktywacyjnym (ważnym 48 h) trafia do Mailpit. Przed aktywacją logowanie jest odrzucane.
+8. **Rezerwacja przez klienta**: po zalogowaniu (`a.nowak@example.com` albo nowe konto) w karcie filmu przycisk
+   *Zarezerwuj* przy punkcie, lista i anulowanie w *Moje rezerwacje* (FR-07, FR-08).
+9. **Egzemplarze i cennik**: `kierownik.centrum@kadr.pl` → *Administracja*, zakładki *Egzemplarze* (dodanie,
+   przeniesienie do innego punktu) i *Cennik* (nowa wersja cen od wskazanej daty, bez zmiany starszych wypożyczeń).
+
 ## Tryb deweloperski
 
 ```bash
@@ -135,8 +175,19 @@ SERVER_PORT=8085 mvn -pl services/rental-service spring-boot:run    # jeden serw
 cd frontend && npm ci && npm run dev                # port 5173, /api przekierowane na bramę :8080
 ```
 
+API dodane w raporcie 3:
+
+| Metoda i ścieżka | Rola | Działanie |
+|---|---|---|
+| `POST /api/registrations` | publiczne | rejestracja klienta w firmie portalu, odpowiedź 201 z numerem karty |
+| `POST /api/auth/activate` | publiczne | potwierdzenie adresu e-mail tokenem z wiadomości |
+| `GET /api/inventory/stores`, `GET /api/inventory/copies?storeId=&q=` | kierownik punktu | punkty i egzemplarze firmy |
+| `POST /api/inventory/copies`, `POST /api/inventory/copies/{kod}/move` | kierownik punktu | nowy egzemplarz, przeniesienie |
+| `GET`, `POST /api/inventory/price-list` | kierownik punktu | cennik i nowa wersja cen |
+
 Zmienne serwisów: `DB_URL`, `DB_USER`, `DB_PASSWORD`, `KAFKA_BOOTSTRAP_SERVERS`, `JWT_SECRET` (min. 32 znaki),
-`SERVER_PORT`, a w notification-service także `MAIL_HOST` i `MAIL_PORT`. Brama: adresy serwisów
+`SERVER_PORT`, a w notification-service także `MAIL_HOST` i `MAIL_PORT`, w customer-service `CINERENT_PORTAL_URL`
+(adres frontendu w linku aktywacyjnym). Brama: adresy serwisów
 (`RENTAL_SERVICE_URL` itd.) i `CINERENT_CORS_ALLOWED_ORIGINS` (domyślnie `https://neomat-prog.github.io`).
 CORS obsługuje tylko brama: potrzebuje go frontend na GitHub Pages (`.github/workflows/pages.yml`, adres bramy
 w zmiennej repozytorium `VITE_API_URL`).
@@ -145,7 +196,7 @@ w zmiennej repozytorium `VITE_API_URL`).
 
 | Poziom | Polecenie | Zakres |
 |---|---|---|
-| Frontend | `cd frontend && npm test` | komunikaty błędów ORA-200xx po polsku, skaner, formaty, panel wydania (UC-02) |
+| Frontend | `cd frontend && npm test` | komunikaty błędów ORA-200xx po polsku, skaner, formaty, panel wydania (UC-02), rejestracja i reguła hasła |
 | Serwisy, jednostkowe | `mvn test` | tłumaczenie błędów Oracle, JWT, serwis i kontroler wypożyczeń, regresja BUG-03, CORS bramy |
 | Serwisy, integracyjne | `mvn verify -Pit` (wymaga Dockera) | Oracle Free i Kafka w Testcontainers: TC-01…TC-11, RB-09, izolacja firm, audyt |
 | Jeden serwis | `mvn -pl services/reservation-service -am verify -Pit` | testy tylko tego serwisu |
@@ -160,6 +211,8 @@ w zmiennej repozytorium `VITE_API_URL`).
 | TC-10 zwrot przydziela egzemplarz kolejce i wysyła e-mail | `services/notification-service/.../ReturnToQueueSendsEmailIT.java` |
 | Odświeżenie dostępności po zdarzeniu | `CatalogIT` |
 | Kopia zdarzeń w dzienniku audytu | `services/audit-service/.../AuditForwarderIT.java` |
+| Rejestracja w portalu, wiek poniżej 16 lat, powtórzony e-mail | `services/customer-service/.../RegistrationIT.java` |
+| Zdenormalizowane sumy klienta zgodne z pozycjami i wpłatami | `RentalScenariosIT` (`pkg_maintenance.reconcile_customer_totals`) |
 
 ## Potoki GitHub Actions
 
@@ -168,7 +221,23 @@ w zmiennej repozytorium `VITE_API_URL`).
 | `ci.yml` | push, pull request | Osobne zadanie dla każdego zmienionego serwisu i bramy: testy jednostkowe i integracyjne, na gałęzi `main` obraz w GitHub Container Registry. Do tego frontend i instalacja bazy z testami utPLSQL |
 | `e2e.yml` | push do `main`, ręcznie | `docker compose up` całego systemu i `ops/smoke.sh` |
 | `pages.yml` | push do `main` | frontend na GitHub Pages |
-| `plans.yml` | ręcznie, zmiana w `db/plans/` | plany wykonania zapytań do sprawozdania z ZBD |
+| `plans.yml` | ręcznie, zmiana w `db/plans/` | plany wykonania zapytań Q1…Q6 do sprawozdania z ZBD |
+| `security.yml` | push, pull request, co tydzień | CodeQL (Java, TypeScript), Trivy: podatności bibliotek i obrazów, sekrety w kodzie, `npm audit` |
+
+Dependabot (`.github/dependabot.yml`) co tydzień otwiera pull requesty z nowymi wersjami bibliotek Mavena, npm,
+obrazów Dockera i akcji. Poprawki bezpieczeństwa otwiera od razu, a CI sprawdza je tymi samymi testami.
+
+## Denormalizacja sum klienta
+
+Kolumny `CUSTOMER.UNPAID_LATE_FEES`, `OUTSTANDING_BALANCE` i `OPEN_ITEMS` przechowują sumy, które wcześniej były
+liczone przy każdym wydaniu z pozycji wypożyczeń i wpłat. Aktualizują je wyzwalacze `RENTAL_ITEM_BALANCE_TRG`
+i `PAYMENT_BALANCE_TRG` w tej samej transakcji, a zadanie `CINERENT_RECONCILE_TOTALS` co noc porównuje je z
+agregatami. Ręczne sprawdzenie (0 oznacza brak rozbieżności):
+
+```sql
+SET SERVEROUTPUT ON
+SELECT pkg_maintenance.reconcile_customer_totals('N') FROM dual;
+```
 
 ## Kody błędów bazy
 

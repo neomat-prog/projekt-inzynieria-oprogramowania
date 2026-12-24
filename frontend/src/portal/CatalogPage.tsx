@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import {
-  Alert, Card, CardActionArea, CardContent, Chip, FormControlLabel, Grid, MenuItem, Stack,
+  Alert, Button, Card, CardActionArea, CardContent, Chip, FormControlLabel, Grid, MenuItem, Stack,
   Switch, TextField, Typography,
 } from '@mui/material';
 import { useQuery } from '@tanstack/react-query';
-import { useParams } from 'react-router';
+import { Link as RouterLink, useParams } from 'react-router';
+import { useAuth } from '../shared/auth';
 import { api } from '../shared/api';
 import { userMessage } from '../shared/errors';
 import type { Genre, MovieSummary, Store } from '../shared/types';
@@ -28,6 +29,7 @@ function genreOptions(genres: Genre[]): { genre: Genre; depth: number }[] {
  */
 export function CatalogPage() {
   const { companyId } = useParams();
+  const { user } = useAuth();
   const basePath = companyId ? `/api/public/companies/${companyId}` : '/api/catalog';
   const [q, setQ] = useState('');
   const [genreId, setGenreId] = useState('');
@@ -50,7 +52,18 @@ export function CatalogPage() {
 
   return (
     <Stack spacing={2}>
-      <Typography variant="h5">Katalog filmów</Typography>
+      <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
+        <Typography variant="h5" sx={{ flexGrow: 1 }}>Katalog filmów</Typography>
+        {companyId && !user && (
+          <>
+            <Button component={RouterLink} to="/login">Zaloguj</Button>
+            <Button component={RouterLink} to={`/portal/${companyId}/register`} variant="contained">Załóż konto</Button>
+          </>
+        )}
+      </Stack>
+      {companyId && user?.role === 'CUSTOMER' && (
+        <Alert severity="info">Kliknij film, żeby zarezerwować egzemplarz w wybranym punkcie.</Alert>
+      )}
       <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} sx={{ alignItems: { md: 'center' } }}>
         <TextField label="Tytuł, reżyser lub aktor" value={q} onChange={(e) => setQ(e.target.value)}
           sx={{ minWidth: 280 }} />

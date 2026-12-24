@@ -1,6 +1,7 @@
 -- =============================================================================
 -- CineRent – db/plans/plans.sql
--- ZBD report 2, section 9: execution plans before and after physical design.
+-- ZBD report 2, section 9: execution plans before and after physical design (E1-E9).
+-- ZBD report 3, section 13: inefficient queries and their improved versions (Q1-Q6).
 -- Works on experiment tables X_* filled with generated data, so the production
 -- schema stays exactly as it is. Run as the schema owner CINERENT:
 --   sqlplus -s -L cinerent/<password>@//localhost:1521/FREEPDB1 @db/plans/plans.sql
@@ -17,6 +18,9 @@ COLUMN plan_table_output FORMAT A200
 
 PROMPT ===== cleanup of earlier runs
 BEGIN
+  FOR m IN (SELECT mview_name FROM user_mviews WHERE mview_name LIKE 'X\_%' ESCAPE '\') LOOP
+    EXECUTE IMMEDIATE 'DROP MATERIALIZED VIEW ' || m.mview_name;
+  END LOOP;
   FOR c IN (SELECT cluster_name FROM user_clusters WHERE cluster_name LIKE 'X\_%' ESCAPE '\') LOOP
     EXECUTE IMMEDIATE 'DROP CLUSTER ' || c.cluster_name || ' INCLUDING TABLES CASCADE CONSTRAINTS';
   END LOOP;
@@ -70,17 +74,21 @@ SELECT r.rental_id,
        TRUNC(CAST(r.rented_at AS DATE)) + 7 AS due_date,
        CASE WHEN r.rented_at < SYSTIMESTAMP - INTERVAL '14' DAY OR DBMS_RANDOM.VALUE < 0.8
             THEN CAST(r.rented_at AS DATE) + DBMS_RANDOM.VALUE(1, 9) END AS returned_at,
-       ROUND(DBMS_RANDOM.VALUE(3, 15), 2) AS fee
+       ROUND(DBMS_RANDOM.VALUE(3, 15), 2) AS fee,
+       0 AS late_fee
   FROM x_rental r
   CROSS JOIN (SELECT 1 AS k FROM dual UNION ALL SELECT 2 FROM dual) n
  WHERE n.k = 1 OR MOD(r.rental_id, 2) = 0;
 ALTER TABLE x_rental_item ADD CONSTRAINT x_rental_item_pk PRIMARY KEY (rental_id, copy_id);
+UPDATE x_rental_item SET late_fee = ROUND((returned_at - due_date) * 2, 2) WHERE returned_at > due_date + 1;
+COMMIT;
 
 CREATE TABLE x_payment AS
 SELECT LEVEL AS payment_id,
        LEVEL AS rental_id,
        ROUND(DBMS_RANDOM.VALUE(3, 40), 2) AS amount,
-       SYSTIMESTAMP - NUMTODSINTERVAL(DBMS_RANDOM.VALUE(0, 730), 'DAY') AS paid_at
+       SYSTIMESTAMP - NUMTODSINTERVAL(DBMS_RANDOM.VALUE(0, 730), 'DAY') AS paid_at,
+       CASE WHEN MOD(LEVEL, 4) = 0 THEN 'LATE_FEE' ELSE 'RENTAL_FEE' END AS payment_type
   FROM dual CONNECT BY LEVEL <= 300000;
 
 CREATE TABLE x_movie AS
@@ -127,7 +135,7 @@ END;
 SELECT table_name, num_rows, blocks FROM user_tables WHERE table_name LIKE 'X\_%' ESCAPE '\' ORDER BY table_name;
 
 WHENEVER SQLERROR CONTINUE
-DELETE FROM plan_table WHERE statement_id LIKE 'E%';
+DELETE FROM plan_table WHERE statement_id LIKE 'E%' OR statement_id LIKE 'Q%';
 
 PROMPT
 PROMPT ===== E1 B*-tree index (normal, composite): overdue items of one company
@@ -245,6 +253,126 @@ EXEC DBMS_STATS.GATHER_TABLE_STATS(USER, 'X_MOVIE', cascade => TRUE);
 EXPLAIN PLAN SET STATEMENT_ID = 'E9_AFTER' FOR
 SELECT movie_id, title FROM x_movie WHERE CONTAINS(title, 'incepcja') > 0;
 SELECT plan_table_output FROM TABLE(DBMS_XPLAN.DISPLAY('PLAN_TABLE', 'E9_AFTER', 'TYPICAL'));
+
+PROMPT
+PROMPT ===== Q1 rejected normalisation: customers of a company with unpaid late fees
+-- before: the balance is computed from all items and payments of every customer
+EXPLAIN PLAN SET STATEMENT_ID = 'Q1_BEFORE' FOR
+SELECT c.customer_id, c.card_no, i.late_fees - NVL(p.paid, 0) AS unpaid
+  FROM x_customer c
+  JOIN (SELECT r.customer_id, SUM(ri.late_fee) AS late_fees
+          FROM x_rental r JOIN x_rental_item ri ON ri.rental_id = r.rental_id
+         GROUP BY r.customer_id) i ON i.customer_id = c.customer_id
+  LEFT JOIN (SELECT r.customer_id, SUM(p.amount) AS paid
+               FROM x_payment p JOIN x_rental r ON r.rental_id = p.rental_id
+              WHERE p.payment_type = 'LATE_FEE'
+              GROUP BY r.customer_id) p ON p.customer_id = c.customer_id
+ WHERE c.company_id = 7
+   AND i.late_fees - NVL(p.paid, 0) > 0;
+SELECT plan_table_output FROM TABLE(DBMS_XPLAN.DISPLAY('PLAN_TABLE', 'Q1_BEFORE', 'TYPICAL'));
+-- after: the total is a column of the customer, kept by compensating triggers in CINERENT
+ALTER TABLE x_customer ADD (unpaid_late_fees NUMBER(10,2) DEFAULT 0 NOT NULL);
+-- the same value the triggers keep: late fees minus late-fee payments
+MERGE INTO x_customer c
+USING (SELECT r.customer_id,
+              SUM(ri.late_fee) - NVL(MAX(p.paid), 0) AS unpaid
+         FROM x_rental r
+         JOIN x_rental_item ri ON ri.rental_id = r.rental_id
+         LEFT JOIN (SELECT r2.customer_id, SUM(p2.amount) AS paid
+                      FROM x_payment p2 JOIN x_rental r2 ON r2.rental_id = p2.rental_id
+                     WHERE p2.payment_type = 'LATE_FEE'
+                     GROUP BY r2.customer_id) p ON p.customer_id = r.customer_id
+        GROUP BY r.customer_id) i
+   ON (i.customer_id = c.customer_id)
+ WHEN MATCHED THEN UPDATE SET c.unpaid_late_fees = GREATEST(i.unpaid, 0);
+COMMIT;
+CREATE INDEX x_customer_unpaid_ix ON x_customer (company_id, unpaid_late_fees);
+EXEC DBMS_STATS.GATHER_TABLE_STATS(USER, 'X_CUSTOMER', cascade => TRUE);
+EXPLAIN PLAN SET STATEMENT_ID = 'Q1_AFTER' FOR
+SELECT customer_id, card_no, unpaid_late_fees FROM x_customer
+ WHERE company_id = 7 AND unpaid_late_fees > 0;
+SELECT plan_table_output FROM TABLE(DBMS_XPLAN.DISPLAY('PLAN_TABLE', 'Q1_AFTER', 'TYPICAL'));
+
+PROMPT
+PROMPT ===== Q2 correlated subquery per row rewritten as one aggregation and an outer join
+EXPLAIN PLAN SET STATEMENT_ID = 'Q2_BEFORE' FOR
+SELECT c.copy_id, c.format_code,
+       (SELECT COUNT(*) FROM x_rental_item i WHERE i.copy_id = c.copy_id) AS rentals
+  FROM x_media_copy c
+ WHERE c.store_id = 12;
+SELECT plan_table_output FROM TABLE(DBMS_XPLAN.DISPLAY('PLAN_TABLE', 'Q2_BEFORE', 'TYPICAL'));
+EXPLAIN PLAN SET STATEMENT_ID = 'Q2_AFTER' FOR
+SELECT c.copy_id, c.format_code, NVL(i.rentals, 0) AS rentals
+  FROM x_media_copy c
+  LEFT JOIN (SELECT copy_id, COUNT(*) AS rentals FROM x_rental_item GROUP BY copy_id) i
+    ON i.copy_id = c.copy_id
+ WHERE c.store_id = 12;
+SELECT plan_table_output FROM TABLE(DBMS_XPLAN.DISPLAY('PLAN_TABLE', 'Q2_AFTER', 'TYPICAL'));
+
+PROMPT
+PROMPT ===== Q3 function on an indexed column: rentals of one day
+CREATE INDEX x_rental_date_ix ON x_rental (rented_at);
+EXEC DBMS_STATS.GATHER_INDEX_STATS(USER, 'X_RENTAL_DATE_IX');
+EXPLAIN PLAN SET STATEMENT_ID = 'Q3_BEFORE' FOR
+SELECT rental_id, store_id FROM x_rental WHERE TRUNC(rented_at) = TRUNC(SYSDATE) - 3;
+SELECT plan_table_output FROM TABLE(DBMS_XPLAN.DISPLAY('PLAN_TABLE', 'Q3_BEFORE', 'TYPICAL'));
+EXPLAIN PLAN SET STATEMENT_ID = 'Q3_AFTER' FOR
+SELECT rental_id, store_id FROM x_rental
+ WHERE rented_at >= TRUNC(SYSDATE) - 3 AND rented_at < TRUNC(SYSDATE) - 2;
+SELECT plan_table_output FROM TABLE(DBMS_XPLAN.DISPLAY('PLAN_TABLE', 'Q3_AFTER', 'TYPICAL'));
+
+PROMPT
+PROMPT ===== Q4 NOT IN on a nullable column against NOT EXISTS: customers without rentals in a year
+EXPLAIN PLAN SET STATEMENT_ID = 'Q4_BEFORE' FOR
+SELECT c.customer_id FROM x_customer c
+ WHERE c.company_id = 7
+   AND c.customer_id NOT IN (SELECT r.customer_id FROM x_rental r
+                              WHERE r.rented_at > SYSTIMESTAMP - INTERVAL '365' DAY);
+SELECT plan_table_output FROM TABLE(DBMS_XPLAN.DISPLAY('PLAN_TABLE', 'Q4_BEFORE', 'TYPICAL'));
+EXPLAIN PLAN SET STATEMENT_ID = 'Q4_AFTER' FOR
+SELECT c.customer_id FROM x_customer c
+ WHERE c.company_id = 7
+   AND NOT EXISTS (SELECT 1 FROM x_rental r
+                    WHERE r.customer_id = c.customer_id
+                      AND r.rented_at > SYSTIMESTAMP - INTERVAL '365' DAY);
+SELECT plan_table_output FROM TABLE(DBMS_XPLAN.DISPLAY('PLAN_TABLE', 'Q4_AFTER', 'TYPICAL'));
+
+PROMPT
+PROMPT ===== Q5 materialized view with query rewrite: revenue of stores per month
+EXPLAIN PLAN SET STATEMENT_ID = 'Q5_BEFORE' FOR
+SELECT r.store_id, TRUNC(p.paid_at, 'MM') AS month, SUM(p.amount) AS revenue
+  FROM x_payment p JOIN x_rental r ON r.rental_id = p.rental_id
+ GROUP BY r.store_id, TRUNC(p.paid_at, 'MM');
+SELECT plan_table_output FROM TABLE(DBMS_XPLAN.DISPLAY('PLAN_TABLE', 'Q5_BEFORE', 'TYPICAL'));
+CREATE MATERIALIZED VIEW x_revenue_mv
+  BUILD IMMEDIATE REFRESH COMPLETE ON DEMAND ENABLE QUERY REWRITE AS
+SELECT r.store_id, TRUNC(p.paid_at, 'MM') AS month, SUM(p.amount) AS revenue
+  FROM x_payment p JOIN x_rental r ON r.rental_id = p.rental_id
+ GROUP BY r.store_id, TRUNC(p.paid_at, 'MM');
+EXEC DBMS_STATS.GATHER_TABLE_STATS(USER, 'X_REVENUE_MV');
+ALTER SESSION SET query_rewrite_enabled = TRUE;
+ALTER SESSION SET query_rewrite_integrity = STALE_TOLERATED;
+EXPLAIN PLAN SET STATEMENT_ID = 'Q5_AFTER' FOR
+SELECT r.store_id, TRUNC(p.paid_at, 'MM') AS month, SUM(p.amount) AS revenue
+  FROM x_payment p JOIN x_rental r ON r.rental_id = p.rental_id
+ GROUP BY r.store_id, TRUNC(p.paid_at, 'MM');
+SELECT plan_table_output FROM TABLE(DBMS_XPLAN.DISPLAY('PLAN_TABLE', 'Q5_AFTER', 'TYPICAL'));
+
+PROMPT
+PROMPT ===== Q6 range partitioning by month: rentals of the last 30 days
+EXPLAIN PLAN SET STATEMENT_ID = 'Q6_BEFORE' FOR
+SELECT store_id, COUNT(*) FROM x_rental
+ WHERE rented_at >= SYSTIMESTAMP - INTERVAL '30' DAY GROUP BY store_id;
+SELECT plan_table_output FROM TABLE(DBMS_XPLAN.DISPLAY('PLAN_TABLE', 'Q6_BEFORE', 'TYPICAL'));
+CREATE TABLE x_rental_part
+  PARTITION BY RANGE (rented_at) INTERVAL (NUMTOYMINTERVAL(1, 'MONTH'))
+  (PARTITION p_start VALUES LESS THAN (TIMESTAMP '2024-01-01 00:00:00'))
+  AS SELECT * FROM x_rental;
+EXEC DBMS_STATS.GATHER_TABLE_STATS(USER, 'X_RENTAL_PART');
+EXPLAIN PLAN SET STATEMENT_ID = 'Q6_AFTER' FOR
+SELECT store_id, COUNT(*) FROM x_rental_part
+ WHERE rented_at >= SYSTIMESTAMP - INTERVAL '30' DAY GROUP BY store_id;
+SELECT plan_table_output FROM TABLE(DBMS_XPLAN.DISPLAY('PLAN_TABLE', 'Q6_AFTER', 'TYPICAL'));
 
 PROMPT
 PROMPT ===== sizes of the experiment indexes

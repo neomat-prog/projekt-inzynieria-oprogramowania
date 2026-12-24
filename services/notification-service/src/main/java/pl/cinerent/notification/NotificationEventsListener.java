@@ -6,8 +6,8 @@ import pl.cinerent.common.events.Topics;
 
 /**
  * Sends the queued e-mails when another service reports a change: a reservation (confirmed or
- * ready), a returned copy that went to the queue, a payment. The e-mail itself was queued by
- * the package in the database, so a repeated event sends nothing twice.
+ * ready), a returned copy that went to the queue, a payment, a new account to activate. The
+ * e-mail itself was queued in the database, so a repeated event sends nothing twice.
  */
 @Component
 public class NotificationEventsListener {
@@ -18,7 +18,7 @@ public class NotificationEventsListener {
         this.job = job;
     }
 
-    @KafkaListener(topics = {Topics.RESERVATION, Topics.RENTAL, Topics.PAYMENT})
+    @KafkaListener(topics = {Topics.RESERVATION, Topics.RENTAL, Topics.PAYMENT, Topics.CUSTOMER})
     public void onEvent(String payload) {
         job.run();
     }

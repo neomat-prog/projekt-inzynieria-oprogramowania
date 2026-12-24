@@ -25,4 +25,15 @@ describe('api (NFR-09)', () => {
     expect(new Headers(refreshInit.headers).has('Authorization')).toBe(false);
     expect(new Headers(fetchMock.mock.calls[2][1].headers).get('Authorization')).toBe('Bearer fresh');
   });
+
+  it('accepts 204 without a body (activation of the account, FR-10)', async () => {
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
+    await expect(api('/api/auth/activate', { method: 'POST', body: '{"token":"t"}' })).resolves.toBeUndefined();
+  });
+
+  it('turns 429 of the login limit into its own code', async () => {
+    fetchMock.mockResolvedValueOnce(new Response('<html>429</html>', { status: 429 }));
+    await expect(api('/api/auth/login', { method: 'POST', body: '{}' }))
+      .rejects.toMatchObject({ status: 429, body: { code: 'TOO_MANY_REQUESTS' } });
+  });
 });

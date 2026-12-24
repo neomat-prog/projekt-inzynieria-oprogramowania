@@ -18,6 +18,7 @@ SET SERVEROUTPUT ON
 @@pkg_payment.sql
 @@pkg_inventory.sql
 @@pkg_platform.sql
+@@pkg_maintenance.sql
 
 -- fail the installation if anything is invalid
 DECLARE
@@ -41,6 +42,7 @@ GRANT EXECUTE ON pkg_payment     TO role_clerk, role_manager, role_app_admin;
 GRANT EXECUTE ON pkg_inventory   TO role_manager, role_app_admin;
 GRANT EXECUTE ON pkg_platform    TO role_app_admin;
 GRANT EXECUTE ON pkg_notification TO role_app_admin;
+GRANT EXECUTE ON pkg_maintenance TO role_app_admin;
 
 BEGIN
   DBMS_OUTPUT.PUT_LINE('03_packages: OK');

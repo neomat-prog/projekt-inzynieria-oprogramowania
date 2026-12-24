@@ -28,6 +28,15 @@ BEGIN
     enabled         => TRUE,
     comments        => 'FR-27: e-mail reminders about due and overdue items');
 
+  -- ZBD 12.5: the denormalised totals of CUSTOMER are checked against RENTAL_ITEM and PAYMENT
+  DBMS_SCHEDULER.CREATE_JOB(
+    job_name        => 'CINERENT_RECONCILE_TOTALS',
+    job_type        => 'PLSQL_BLOCK',
+    job_action      => 'DECLARE n NUMBER; BEGIN n := pkg_maintenance.reconcile_customer_totals(''Y''); COMMIT; END;',
+    start_date      => SYSTIMESTAMP,
+    repeat_interval => 'FREQ=DAILY; BYHOUR=3; BYMINUTE=30',
+    enabled         => TRUE,
+    comments        => 'ZBD 12.5: check and repair of the denormalised customer totals');
   DBMS_OUTPUT.PUT_LINE('06_jobs: OK');
 END;
 /

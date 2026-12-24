@@ -12,6 +12,9 @@ const AdminPage = lazy(() => import('./admin/AdminPage').then((m) => ({ default:
 const CounterPage = lazy(() => import('./counter/CounterPage').then((m) => ({ default: m.CounterPage })));
 const CompaniesPage = lazy(() => import('./operator/CompaniesPage').then((m) => ({ default: m.CompaniesPage })));
 const CatalogPage = lazy(() => import('./portal/CatalogPage').then((m) => ({ default: m.CatalogPage })));
+const RegisterPage = lazy(() => import('./portal/RegisterPage').then((m) => ({ default: m.RegisterPage })));
+const ActivatePage = lazy(() => import('./portal/ActivatePage').then((m) => ({ default: m.ActivatePage })));
+const MyReservationsPage = lazy(() => import('./portal/MyReservationsPage').then((m) => ({ default: m.MyReservationsPage })));
 
 const spinner = <Box sx={{ display: 'grid', placeItems: 'center', height: '50vh' }}><CircularProgress /></Box>;
 
@@ -37,6 +40,9 @@ export function App() {
         <Route element={<Layout />}>
           {/* public catalogue of a company (portal, without login) */}
           <Route path="/portal/:companyId" element={<CatalogPage />} />
+          <Route path="/portal/:companyId/register" element={<RegisterPage />} />
+          <Route path="/activate" element={<ActivatePage />} />
+          <Route path="/my-reservations" element={<RequireRole role="CUSTOMER"><MyReservationsPage /></RequireRole>} />
           <Route path="/counter" element={<RequireRole role="CLERK"><CounterPage /></RequireRole>} />
           <Route path="/catalog" element={<RequireRole><CatalogPage /></RequireRole>} />
           <Route path="/admin" element={<RequireRole role="STORE_MANAGER"><AdminPage /></RequireRole>} />

@@ -1,6 +1,7 @@
 package pl.cinerent.testsupport;
 
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -15,6 +16,8 @@ public class TopicReader implements AutoCloseable {
 
     private final KafkaConsumer<String, String> consumer;
     private final String topic;
+    // every record read so far: an await may read past the record a later await is looking for
+    private final List<ConsumerRecord<String, String>> seen = new ArrayList<>();
 
     public TopicReader(String bootstrapServers, String topic) {
         this.topic = topic;
@@ -28,9 +31,15 @@ public class TopicReader implements AutoCloseable {
 
     /** First record that matches, waiting up to 30 seconds. */
     public ConsumerRecord<String, String> await(Predicate<ConsumerRecord<String, String>> matches) {
+        for (ConsumerRecord<String, String> record : seen) {
+            if (matches.test(record)) {
+                return record;
+            }
+        }
         long deadline = System.currentTimeMillis() + 30_000;
         while (System.currentTimeMillis() < deadline) {
             for (ConsumerRecord<String, String> record : consumer.poll(Duration.ofMillis(500))) {
+                seen.add(record);
                 if (matches.test(record)) {
                     return record;
                 }

@@ -201,6 +201,21 @@ class RentalScenariosIT extends IntegrationTest {
         }
     }
 
+    /**
+     * ZBD 12.5: after all scenarios (check-outs, returns with fees, rolled-back transactions,
+     * concurrent attempts) the totals kept by the compensating triggers equal the values
+     * computed from RENTAL_ITEM and PAYMENT.
+     */
+    @Test
+    @Order(100)
+    void denormalizedCustomerTotalsMatchTheItemsAndPayments() throws Exception {
+        for (String user : List.of("lada.centrum@kadr.pl", "lada@filmoteka.pl")) {
+            assertThat(asUser(user, () -> calls.numberFunction("pkg_maintenance.reconcile_customer_totals", "N")))
+                .as("customers with wrong totals in the company of " + user)
+                .isEqualByComparingTo("0");
+        }
+    }
+
     // ------------------------------------------------------------- helpers
 
     private void login(String email) {
