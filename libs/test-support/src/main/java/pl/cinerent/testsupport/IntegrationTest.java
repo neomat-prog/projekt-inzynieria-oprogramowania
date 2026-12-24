@@ -25,7 +25,7 @@ public abstract class IntegrationTest {
             "/container-entrypoint-initdb.d/01_cinerent_init.sh")
         .withStartupTimeout(Duration.ofMinutes(10));
 
-    protected static final KafkaContainer KAFKA = new KafkaContainer("apache/kafka:4.1.0");
+    protected static final KafkaContainer KAFKA = new KafkaContainer("apache/kafka:4.2.2");
 
     static {
         Startables.deepStart(ORACLE, KAFKA).join();

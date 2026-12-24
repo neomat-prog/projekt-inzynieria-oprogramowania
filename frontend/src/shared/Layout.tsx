@@ -9,7 +9,9 @@ export function Layout() {
 
   const links = [
     hasRole('CLERK') && { to: '/counter', label: 'Lada' },
-    user && user.role !== 'PLATFORM_OPERATOR' && { to: '/catalog', label: 'Katalog' },
+    user && user.role !== 'PLATFORM_OPERATOR' && user.role !== 'CUSTOMER' && { to: '/catalog', label: 'Katalog' },
+    user?.role === 'CUSTOMER' && { to: `/portal/${user.companyId}`, label: 'Katalog' },
+    user?.role === 'CUSTOMER' && { to: '/my-reservations', label: 'Moje rezerwacje' },
     hasRole('STORE_MANAGER') && { to: '/admin', label: 'Administracja' },
     hasRole('PLATFORM_OPERATOR') && { to: '/operator', label: 'Firmy' },
   ].filter(Boolean) as { to: string; label: string }[];

@@ -6,25 +6,13 @@ CREATE OR REPLACE PACKAGE BODY pkg_rental AS
   e_resource_busy EXCEPTION;
   PRAGMA EXCEPTION_INIT(e_resource_busy, -54);
 
-  -- RB-08: late fees not covered by LATE_FEE payments
+  -- RB-08: late fees not covered by LATE_FEE payments. Read from the denormalised column
+  -- (ZBD 12.5) instead of summing all items and payments of the customer on every check-out.
   FUNCTION unpaid_late_fees (p_customer_id IN NUMBER) RETURN NUMBER IS
-    v_fees NUMBER;
-    v_paid NUMBER;
+    v_unpaid customer.unpaid_late_fees%TYPE;
   BEGIN
-    SELECT NVL(SUM(ri.late_fee), 0)
-      INTO v_fees
-      FROM rental_item ri
-      JOIN rental r ON r.rental_id = ri.rental_id
-     WHERE r.customer_id = p_customer_id;
-
-    SELECT NVL(SUM(p.amount), 0)
-      INTO v_paid
-      FROM payment p
-      JOIN rental r ON r.rental_id = p.rental_id
-     WHERE r.customer_id = p_customer_id
-       AND p.payment_type = 'LATE_FEE';
-
-    RETURN GREATEST(v_fees - v_paid, 0);
+    SELECT unpaid_late_fees INTO v_unpaid FROM customer WHERE customer_id = p_customer_id;
+    RETURN GREATEST(v_unpaid, 0);
   END unpaid_late_fees;
 
   FUNCTION check_out (p_customer_id IN NUMBER,
@@ -74,13 +62,9 @@ CREATE OR REPLACE PACKAGE BODY pkg_rental AS
         'Unpaid late fees: ' || TO_CHAR(v_unpaid, 'FM999990.00'));
     END IF;
 
-    -- limit checked before inserting items, not in a row-level trigger
-    SELECT COUNT(*)
-      INTO v_open_items
-      FROM rental_item ri
-      JOIN rental r ON r.rental_id = ri.rental_id
-     WHERE r.customer_id = p_customer_id
-       AND ri.returned_at IS NULL;
+    -- limit checked before inserting items, not in a row-level trigger; the counter is kept
+    -- by RENTAL_ITEM_BALANCE_TRG and the customer row is already locked above
+    SELECT open_items INTO v_open_items FROM customer WHERE customer_id = p_customer_id;
 
     IF v_open_items + p_barcodes.COUNT > v_limit THEN
       RAISE_APPLICATION_ERROR(e_limit_exceeded,

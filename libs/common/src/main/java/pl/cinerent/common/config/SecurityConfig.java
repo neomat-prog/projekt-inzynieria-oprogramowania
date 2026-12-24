@@ -36,6 +36,8 @@ public class SecurityConfig {
     public static final String ACCESS = "access";
     /** Value of the "typ" claim of a refresh token, accepted only by /api/auth/refresh. */
     public static final String REFRESH = "refresh";
+    /** Value of the "typ" claim of the link that confirms the e-mail of a new customer account. */
+    public static final String ACTIVATION = "activation";
 
     @Bean
     public SecurityFilterChain api(HttpSecurity http) throws Exception {
@@ -48,6 +50,9 @@ public class SecurityConfig {
                 .requestMatchers("/actuator/health/**", "/actuator/info", "/actuator/prometheus").permitAll()
                 .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                 .requestMatchers("/api/platform/**").hasRole(Role.PLATFORM_OPERATOR.name())
+                .requestMatchers(HttpMethod.POST, "/api/registrations").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/auth/activate").permitAll()
+                .requestMatchers("/api/inventory/**").hasRole(Role.STORE_MANAGER.name())
                 .requestMatchers("/api/customers/*/block", "/api/customers/*/unblock").hasRole(Role.STORE_MANAGER.name())
                 .requestMatchers("/api/rentals/**", "/api/returns/**", "/api/overdue/**",
                                  "/api/customers/**", "/api/payments/**").hasRole(Role.CLERK.name())

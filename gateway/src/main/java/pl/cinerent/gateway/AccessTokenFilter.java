@@ -23,13 +23,14 @@ import reactor.core.publisher.Mono;
 /**
  * Rejects a request without a valid access token before it reaches a service (HS256, signed by
  * auth-service). Each service checks the token again and reads the roles from it; the gateway
- * only stops requests that no service would accept. Login, refresh and the public catalogue
- * need no token.
+ * only stops requests that no service would accept. Login, refresh, account activation,
+ * registration and the public catalogue need no token.
  */
 @Component
 public class AccessTokenFilter implements GlobalFilter, Ordered {
 
-    private static final List<String> PUBLIC = List.of("/api/auth/login", "/api/auth/refresh", "/api/public/");
+    private static final List<String> PUBLIC = List.of("/api/auth/login", "/api/auth/refresh", "/api/auth/activate",
+        "/api/registrations", "/api/public/");
 
     private final MACVerifier verifier;
 

@@ -1,0 +1,34 @@
+# IP report 15.1: weekly pull requests with new versions of dependencies and images.
+# Security updates arrive at once, independently of this schedule.
+version: 2
+updates:
+  - package-ecosystem: maven
+    directory: /
+    schedule: { interval: weekly, day: monday }
+    groups:
+      spring:
+        patterns: ["org.springframework*"]
+      testcontainers:
+        patterns: ["org.testcontainers*"]
+    open-pull-requests-limit: 5
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule: { interval: weekly, day: monday }
+    groups:
+      react-mui:
+        patterns: ["react*", "@mui/*", "@emotion/*", "@types/react*"]
+      tooling:
+        patterns: ["vite", "vitest", "typescript", "@vitejs/*", "jsdom", "@testing-library/*"]
+    open-pull-requests-limit: 5
+  - package-ecosystem: docker
+    directory: /services
+    schedule: { interval: weekly, day: monday }
+  - package-ecosystem: docker
+    directory: /frontend
+    schedule: { interval: weekly, day: monday }
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule: { interval: weekly, day: monday }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }

@@ -15,6 +15,10 @@ spring:
           default-filters:
             # DEP-12: a service must not add its own CORS headers; if one does, the browser gets one copy
             - DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials, RETAIN_FIRST
+            # IP report 15.3: X-Content-Type-Options, X-Frame-Options, Strict-Transport-Security and others
+            - SecureHeaders
+            # the services do not reveal their technology
+            - RemoveResponseHeader=X-Powered-By
           routes:
             - id: auth-service
               uri: ${AUTH_SERVICE_URL:http://auth-service:8080}
@@ -27,7 +31,7 @@ spring:
             - id: customer-service
               uri: ${CUSTOMER_SERVICE_URL:http://customer-service:8080}
               predicates:
-                - Path=/api/customers/**
+                - Path=/api/customers/**,/api/registrations/**
             - id: reservation-service
               uri: ${RESERVATION_SERVICE_URL:http://reservation-service:8080}
               predicates:
@@ -35,7 +39,7 @@ spring:
             - id: rental-service
               uri: ${RENTAL_SERVICE_URL:http://rental-service:8080}
               predicates:
-                - Path=/api/rentals/**,/api/returns/**,/api/overdue/**
+                - Path=/api/rentals/**,/api/returns/**,/api/overdue/**,/api/inventory/**
             - id: payment-service
               uri: ${PAYMENT_SERVICE_URL:http://payment-service:8080}
               predicates:

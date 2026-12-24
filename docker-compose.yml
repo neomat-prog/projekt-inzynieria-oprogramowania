@@ -7,6 +7,8 @@
 #   oracle     localhost:1521/FREEPDB1    Oracle AI Database 26ai Free
 # One service after a change in its code:
 #   docker compose up -d --build --no-deps rental-service
+# Second instance of the domain services (the gateway balances requests, Kafka splits partitions):
+#   docker compose up -d --no-deps --scale reservation-service=2 --scale rental-service=2 reservation-service rental-service
 name: cinerent
 
 x-service: &service
@@ -27,6 +29,8 @@ x-service: &service
     DB_PASSWORD: ${CINERENT_APP_PASSWORD:-App_Cinerent_2026}
     JWT_SECRET: ${JWT_SECRET:-cinerent-local-development-secret-2026!}
     KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+    # three partitions per topic, so a second instance of a service gets its share of the events
+    KAFKA_PARTITIONS: "3"
     TZ: Europe/Warsaw
     # DEP-13: heap = half of the memory limit, the rest for threads, buffers and the Kafka client
     JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=50
@@ -65,7 +69,7 @@ services:
         limits: { cpus: "2.0", memory: 2G }
 
   kafka:
-    image: apache/kafka:4.1.0          # KRaft, no ZooKeeper
+    image: apache/kafka:4.2.2          # KRaft, no ZooKeeper
     # the named volume for the event log is created owned by root
     user: "0:0"
     environment:
@@ -121,6 +125,10 @@ services:
       dockerfile: services/Dockerfile
       args:
         MODULE: services/customer-service
+    environment:
+      <<: *service-env
+      # link in the e-mail that activates an account created in the portal (FR-10)
+      CINERENT_PORTAL_URL: ${CINERENT_PORTAL_URL:-http://localhost:8081}
     deploy:
       resources:
         limits: { cpus: "0.5", memory: 512M }

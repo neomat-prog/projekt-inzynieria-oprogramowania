@@ -14,6 +14,10 @@ public final class EventTypes {
     public static final String COPY_RETURNED = "CopyReturned";
     public static final String LATE_FEE_CHARGED = "LateFeeCharged";
     public static final String PAYMENT_REGISTERED = "PaymentRegistered";
+    public static final String CUSTOMER_REGISTERED = "CustomerRegistered";
+    public static final String COPY_ADDED = "CopyAdded";
+    public static final String COPY_MOVED = "CopyMoved";
+    public static final String PRICE_LIST_CHANGED = "PriceListChanged";
 
     private EventTypes() {
     }
