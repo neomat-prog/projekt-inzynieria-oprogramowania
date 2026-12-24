@@ -272,12 +272,19 @@ SELECT c.customer_id, c.card_no, i.late_fees - NVL(p.paid, 0) AS unpaid
 SELECT plan_table_output FROM TABLE(DBMS_XPLAN.DISPLAY('PLAN_TABLE', 'Q1_BEFORE', 'TYPICAL'));
 -- after: the total is a column of the customer, kept by compensating triggers in CINERENT
 ALTER TABLE x_customer ADD (unpaid_late_fees NUMBER(10,2) DEFAULT 0 NOT NULL);
+-- the same value the triggers keep: late fees minus late-fee payments
 MERGE INTO x_customer c
-USING (SELECT r.customer_id, SUM(ri.late_fee) AS late_fees
-         FROM x_rental r JOIN x_rental_item ri ON ri.rental_id = r.rental_id
+USING (SELECT r.customer_id,
+              SUM(ri.late_fee) - NVL(MAX(p.paid), 0) AS unpaid
+         FROM x_rental r
+         JOIN x_rental_item ri ON ri.rental_id = r.rental_id
+         LEFT JOIN (SELECT r2.customer_id, SUM(p2.amount) AS paid
+                      FROM x_payment p2 JOIN x_rental r2 ON r2.rental_id = p2.rental_id
+                     WHERE p2.payment_type = 'LATE_FEE'
+                     GROUP BY r2.customer_id) p ON p.customer_id = r.customer_id
         GROUP BY r.customer_id) i
    ON (i.customer_id = c.customer_id)
- WHEN MATCHED THEN UPDATE SET c.unpaid_late_fees = i.late_fees;
+ WHEN MATCHED THEN UPDATE SET c.unpaid_late_fees = GREATEST(i.unpaid, 0);
 COMMIT;
 CREATE INDEX x_customer_unpaid_ix ON x_customer (company_id, unpaid_late_fees);
 EXEC DBMS_STATS.GATHER_TABLE_STATS(USER, 'X_CUSTOMER', cascade => TRUE);
