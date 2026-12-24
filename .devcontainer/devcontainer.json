@@ -6,7 +6,9 @@
   "features": {
     "ghcr.io/devcontainers/features/docker-in-docker:2": {},
     "ghcr.io/devcontainers/features/java:1": { "version": "21", "installMaven": "true" },
-    "ghcr.io/devcontainers/features/node:1": { "version": "24" }
+    "ghcr.io/devcontainers/features/node:1": { "version": "24" },
+    // gh codespace ssh: start and check the system from a local terminal
+    "ghcr.io/devcontainers/features/sshd:1": {}
   },
   // Oracle, Kafka and ten Java containers need about 10 GB of memory
   "hostRequirements": { "cpus": 4, "memory": "16gb", "storage": "32gb" },
