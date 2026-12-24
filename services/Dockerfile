@@ -11,7 +11,7 @@ COPY services services
 RUN --mount=type=cache,target=/root/.m2 mvn -B -q -pl ${MODULE} -am package -DskipTests \
  && cp ${MODULE}/target/*.jar /app.jar
 
-FROM eclipse-temurin:21-jre
+FROM eclipse-temurin:25-jre
 RUN useradd --system --uid 10001 cinerent
 WORKDIR /app
 COPY --from=build /app.jar app.jar
