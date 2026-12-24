@@ -1,7 +1,7 @@
 # One image per service, built from the module given in MODULE, e.g.
 #   docker build -f services/Dockerfile --build-arg MODULE=services/rental-service .
 # The build context is the repository root, because every service needs libs/common.
-FROM maven:3.9-eclipse-temurin-21 AS build
+FROM maven:3.10.2-eclipse-temurin-27 AS build
 ARG MODULE
 WORKDIR /src
 COPY pom.xml .
