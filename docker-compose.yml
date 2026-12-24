@@ -71,7 +71,7 @@ services:
         limits: { cpus: "2.0", memory: 3G }
 
   kafka:
-    image: apache/kafka:4.2.2          # KRaft, no ZooKeeper
+    image: apache/kafka:4.4.0          # KRaft, no ZooKeeper
     # the named volume for the event log is created owned by root
     user: "0:0"
     environment:
